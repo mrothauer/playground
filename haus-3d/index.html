@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 15:40</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:25</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2113,15 +2113,15 @@ function extrudeAlongX(shape, x0, depth, materials, group) {
       p.position.set((xs + xe) / 2 + (xs === x0 + 0.05 ? 0.15 : -0.15), under(u) - h / 2, u);
     }
     /* Zwei kleine dreieckige Spitzfenster im Giebel zur Straße, links und rechts unter der Firstpfette,
-       die schräge Seite parallel zum Dach. */
+       die schräge Seite parallel zum Dach; dieselben zwei auch im Giebel zum Garten. */
     {
       const reveal = M('#f2efe6', { roughness: 0.8 }), glassD = M('#3a4652', { roughness: 0.15, metalness: 0.3 });
       const yT = under(0) - 0.26 - 0.18, w = 0.6, hgt = w * tanP;
-      [-1, 1].forEach(sd => {
+      for (const g of [-1, 1]) [-1, 1].forEach(sd => {                  // g −1: Giebel zur Straße (x −9), +1: Gartengiebel (x 1026)
         const tri = (pad, z, m) => {
-          const a = 0.12 - pad, b = 0.12 + w + pad, sh = new THREE.Shape([new THREE.Vector2(sd * a, yT + pad), new THREE.Vector2(sd * a, yT - hgt - pad * 1.6), new THREE.Vector2(sd * b, yT - hgt - pad * 1.6)]);
+          const q = -g * sd, a = 0.12 - pad, b = 0.12 + w + pad, sh = new THREE.Shape([new THREE.Vector2(q * a, yT + pad), new THREE.Vector2(q * a, yT - hgt - pad * 1.6), new THREE.Vector2(q * b, yT - hgt - pad * 1.6)]);
           const k = addMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: false }), m, groups.roof, { shadow: false });
-          k.rotation.y = -Math.PI / 2; k.position.x = X(-9) - z;    // Shape-x → Welt-z (Plan-y), außen vor der Giebelwand
+          k.rotation.y = g * Math.PI / 2; k.position.x = g < 0 ? X(-9) - z : X(1026) + z;   // außen vor der jeweiligen Giebelwand
           return k;
         };
         tri(0.05, 0.005, reveal); tri(0, 0.02, glassD);
@@ -2267,10 +2267,11 @@ function counter(x0, x1, y0, y1) {
 }
 counter(285, 347, 400, 728);   // A
 counter(347, 498, 666, 728);   // B
-counter(347, 498, 400, 462);   // C
+counter(347, 404, 400, 462);   // C, vor dem Kühlschrank
+counter(466, 560, 400, 462);   // C, hinter dem Kühlschrank (bis zur Arbeitsplatte D)
 counter(498, 560, 560, 728);   // D
-F(498, 560, 400, 462, 0, 2.18, km.front, eg);                             // Kühl-/Gefrierschrank hoch
-box(549, 552, 462, 465, 0.95, 1.95, km.steel, eg);                        // Griff
+F(404, 466, 400, 462, 0, 2.18, km.front, eg);                             // Kühl-/Gefrierschrank hoch, bündig mit der Windfangwand (x 466)
+box(455, 458, 462, 465, 0.95, 1.95, km.steel, eg);                        // Griff
 box(290, 340, 480, 535, 0.905, 0.915, km.steel, eg);                      // Spüle
 cyl(300, 507, 1.5, 0.91, 1.18, km.steel, eg);                             // Armatur
 box(346, 348, 540, 598, 0.15, 0.8, km.steel, eg);                         // Geschirrspüler-Front
@@ -2279,7 +2280,7 @@ box(346, 348, 600, 660, 0.12, 0.8, km.black, eg);                         // Bac
 box(285, 330, 590, 670, 1.55, 1.75, km.steel, eg);                        // Dunstabzug
 box(285, 320, 462, 590, 1.45, 2.18, km.front, eg);                        // Oberschränke
 box(285, 320, 670, 728, 1.45, 2.18, km.front, eg);
-box(347, 437, 396, 430, 1.45, 2.18, km.front, eg);                        // Oberschränke an der Windfangwand
+box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Oberschränke an der Windfangwand
 box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
 box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kräuter am Fenster
 
