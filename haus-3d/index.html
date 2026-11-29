@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:30</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:35</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2106,6 +2106,14 @@ function extrudeAlongX(shape, x0, depth, materials, group) {
       const k = addMesh(new THREE.BoxGeometry(0.008, 0.18, L), sheetA, groups.roof);
       k.position.set(xe + (xe === x0 ? -0.004 : 0.004), (under(0) + under(halfOut)) / 2 - 0.08, s * halfOut / 2);
       k.rotation.x = s * pitch;
+    }
+    // Firstspitze der Zierladen-Verblechung: die zwei schrägen Bleche lassen unten einen Keil offen,
+    // durch den die Firstpfette schaute – mit einem Blechstück schließen
+    for (const xe of [x0, x1]) {
+      const e = 0.12, top = u => under(u) + 0.012, bot = u => under(u) - 0.185;
+      const sh = profileShape([[0, top(0)], [-e, top(e)], [-e, bot(e)], [0, bot(0)], [e, bot(e)], [e, top(e)]]);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: false }); geo.rotateY(Math.PI / 2);
+      const m = addMesh(geo, sheetA, groups.roof, { shadow: false }); m.position.x = xe === x0 ? x0 - 0.009 : x1 + 0.001;
     }
     // Pfettenköpfe unter dem Giebelvorsprung: Firstpfette mittig, links und rechts je eine Pfette nahe der Hausecke
     for (const [xs, xe] of [[x0 + 0.05, X(-9)], [X(1026), x1 - 0.05]]) for (const u of [0, -3.1, 3.1]) {
