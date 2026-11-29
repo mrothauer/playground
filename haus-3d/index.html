@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 10:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 14:30</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1139,6 +1139,53 @@ heatPump(0, hpOld);
   };
   const kater = makeCat2(tabby(true), tabby(false), '#d9c6a6', '#8fae3a', true);
   kater.position.set(X(120), STRIP + 0.45, Z(812)); kater.rotation.y = Math.PI - 0.15;
+  // Mädchen (ca. 10 Jahre) sitzt neben dem Kater auf der Bank: weiße Haube, Jeans, beiger Pulli,
+  // Blick in den Garten, die linke Hand streichelt dem Kater den Kopf
+  {
+    const g = new THREE.Group();
+    const skin = M('#f1cfb4', { roughness: 0.7 }), jeans = M('#46628a', { roughness: 0.85 }), pulli = M('#d9c7a5', { roughness: 0.95 });
+    const hair = M('#6b4a2e', { roughness: 0.8 }), haube = M('#f4f2ee', { roughness: 0.95 }), shoe = M('#e6e6e3', { roughness: 0.6 }), dark = M('#2a211b');
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const limb = (a, b, r, mat, r2 = r) => {                                    // Kapsel von a nach b
+      const L = a.distanceTo(b), m = addMesh(new THREE.CylinderGeometry(r2, r, L, 14), mat, g);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize());
+      for (const [p, rr] of [[a, r], [b, r2]]) { const s = addMesh(new THREE.SphereGeometry(rr, 14, 10), mat, g); s.position.copy(p); }
+    };
+    const ball = (p, r, mat, sx = 1, sy = 1, sz = 1) => { const m = addMesh(new THREE.SphereGeometry(r, 20, 14), mat, g); m.position.copy(p); m.scale.set(sx, sy, sz); return m; };
+    // Beine (Jeans): Oberschenkel nach vorn, Unterschenkel hängen, Schuhe
+    for (const sx of [-1, 1]) {
+      const hip = V3(0.07 * sx, 0.07, 0.02), knee = V3(0.075 * sx, 0.065, 0.36), ank = V3(0.08 * sx, -0.36, 0.39);
+      limb(hip, knee, 0.068, jeans, 0.058); limb(knee, ank, 0.052, jeans, 0.045);
+      ball(V3(0.08 * sx, -0.405, 0.44), 0.05, shoe, 0.9, 0.55, 1.9);
+    }
+    // Rumpf (Pulli), Hals, Kopf
+    ball(V3(0, 0.1, 0.0), 0.13, jeans, 1.15, 0.6, 0.95);                       // Becken
+    limb(V3(0, 0.14, -0.01), V3(0, 0.42, -0.02), 0.115, pulli, 0.105);
+    ball(V3(0, 0.42, -0.02), 0.115, pulli, 1.35, 0.7, 0.85);                    // Schultern
+    limb(V3(0, 0.46, -0.02), V3(0, 0.53, -0.01), 0.04, skin);
+    ball(V3(0, 0.625, 0.0), 0.092, skin, 0.95, 1.05, 1.0);                     // Kopf
+    for (const sx of [-1, 1]) { ball(V3(0.032 * sx, 0.63, 0.084), 0.011, dark); ball(V3(0.09 * sx, 0.615, 0.0), 0.02, skin, 0.6, 1, 1); }
+    ball(V3(0, 0.6, 0.092), 0.012, skin);                                      // Nase
+    // Haare: hinten lang bis über die Schultern, seitlich unter der Haube
+    ball(V3(0, 0.6, -0.03), 0.098, hair, 1.0, 1.05, 0.95);
+    limb(V3(0, 0.58, -0.06), V3(0, 0.42, -0.1), 0.07, hair, 0.075);
+    for (const sx of [-1, 1]) limb(V3(0.075 * sx, 0.62, 0.01), V3(0.085 * sx, 0.5, -0.02), 0.03, hair, 0.035);
+    // weiße Strickhaube mit Umschlag und Bommel
+    ball(V3(0, 0.655, -0.005), 0.1, haube, 1.0, 0.9, 1.0).geometry = new THREE.SphereGeometry(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    const brim = addMesh(new THREE.CylinderGeometry(0.1, 0.098, 0.04, 22), haube, g); brim.position.set(0, 0.66, -0.005); brim.rotation.x = -0.12;
+    ball(V3(0, 0.765, -0.02), 0.035, haube);
+    // Arme (Pullärmel): rechts Hand im Schoß, links zum Kater (Plan +x = welt +X = ihre linke Seite)
+    limb(V3(-0.165, 0.42, -0.02), V3(-0.18, 0.22, 0.02), 0.045, pulli, 0.04);
+    limb(V3(-0.18, 0.22, 0.02), V3(-0.08, 0.15, 0.2), 0.038, pulli, 0.034);
+    ball(V3(-0.07, 0.14, 0.235), 0.032, skin, 1, 0.7, 1.2);
+    limb(V3(0.165, 0.42, -0.02), V3(0.25, 0.25, 0.03), 0.045, pulli, 0.04);
+    limb(V3(0.25, 0.25, 0.03), V3(0.36, 0.17, 0.08), 0.038, pulli, 0.034);
+    ball(V3(0.395, 0.155, 0.09), 0.032, skin, 1.2, 0.7, 1);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    g.position.set(X(58), STRIP + 0.45, Z(803));
+    groups.site.add(g);
+  }
   // dreifarbige Katze auf der unteren Stufe der Eingangsstiege (seitlich, Weg zur Tür bleibt frei), Blick zur Straße
   const ct = calico();
   const katze = makeCat2(ct, ct, '#f2ede4', '#c9a23a');
