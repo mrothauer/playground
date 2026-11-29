@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 18:20</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 18:25</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2293,13 +2293,23 @@ box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kr�
 
 // Essplatz: weiter nördlich, Tisch 1,40 × 0,90 m quer gedreht und mit der Stirnseite ganz an der Wand,
 // 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
-F(690, 780, 588, 728, 0.72, 0.76, mat.wood, groups.eg);
+const oak = M('#d9bf93', { roughness: 0.6 });                            // Tischplatte helle Eiche
+F(690, 780, 588, 728, 0.72, 0.76, oak, groups.eg);
 // Mittelfuß: kräftige Säule, unten ein flacher Standfuß (Platte mit abgeschrägter Oberkante)
 F(727, 743, 650, 666, 0.04, 0.72, mat.wood, groups.eg);
 F(706, 764, 622, 694, 0, 0.03, mat.wood, groups.eg);
 F(712, 758, 630, 686, 0.03, 0.045, mat.wood, groups.eg);
-for (const y of [600, 666]) { F(645, 685, y, y + 44, 0, 0.46, mat.wood, groups.eg); F(785, 825, y, y + 44, 0, 0.46, mat.wood, groups.eg); }
-F(713, 757, 540, 580, 0, 0.46, mat.wood, groups.eg);
+// Stühle mit Lehne: Sitz, vier Beine, Lehne auf der vom Tisch abgewandten Seite
+const chair = (x0, x1, y0, y1, back) => {
+  F(x0, x1, y0, y1, 0.42, 0.46, mat.wood, groups.eg);
+  for (const x of [x0 + 1, x1 - 4]) for (const y of [y0 + 1, y1 - 4]) F(x, x + 3, y, y + 3, 0, 0.42, mat.wood, groups.eg);
+  const b = { 'x-': [x0, x0 + 3, y0, y1], 'x+': [x1 - 3, x1, y0, y1], 'y-': [x0, x1, y0, y0 + 3] }[back];
+  const [p0, p1] = back[0] === 'x' ? [[b[0], b[1], y0, y0 + 3], [b[0], b[1], y1 - 3, y1]] : [[x0, x0 + 3, b[2], b[3]], [x1 - 3, x1, b[2], b[3]]];
+  F(...p0, 0.46, 0.9, mat.wood, groups.eg); F(...p1, 0.46, 0.9, mat.wood, groups.eg);        // Lehnenholme
+  F(b[0], b[1], b[2], b[3], 0.62, 0.88, mat.wood, groups.eg);                       // Rückenbrett
+};
+for (const y of [600, 666]) { chair(645, 685, y, y + 44, 'x-'); chair(785, 825, y, y + 44, 'x+'); }
+chair(713, 757, 540, 580, 'y-');
 for (const y of [612, 682]) {                                                // Barhocker vor der Arbeitsplatte D
   cyl(590, y, 18, 0.62, 0.66, mat.wood, groups.eg);
   cyl(590, y, 2.5, 0.02, 0.62, km.steel, groups.eg);
