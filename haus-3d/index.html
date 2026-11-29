@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 18:25</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 19:45</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2295,6 +2295,7 @@ box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kr�
 // 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
 const oak = M('#d9bf93', { roughness: 0.6 });                            // Tischplatte helle Eiche
 F(690, 780, 588, 728, 0.72, 0.76, oak, groups.eg);
+box(690, 780, 657.6, 658.4, 0.7595, 0.7605, M('#6e5a3e'), groups.eg, { shadow: false });   // Fuge in der Mitte (Auszugtisch)
 // Mittelfuß: kräftige Säule, unten ein flacher Standfuß (Platte mit abgeschrägter Oberkante)
 F(727, 743, 650, 666, 0.04, 0.72, mat.wood, groups.eg);
 F(706, 764, 622, 694, 0, 0.03, mat.wood, groups.eg);
@@ -2323,6 +2324,55 @@ for (const y of [612, 682]) {                                                // 
   box(x0 + 2, x1 - 2, y0 + 3, y1 - 2, 0, 0.08, wdD, groups.eg);                         // Sockel
   for (const [a, b] of [[x0 + 1, (x0 + x1) / 2 - 0.3], [(x0 + x1) / 2 + 0.3, x1 - 1]]) box(a, b, y0, y0 + 1.2, 0.09, h - 0.01, wdD, groups.eg);   // zwei Türen
   for (const x of [(x0 + x1) / 2 - 4, (x0 + x1) / 2 + 3]) box(x, x + 1, y0 - 1.5, y0, 0.85, 1.05, M('#2b2e31', { metalness: 0.6, roughness: 0.4 }), groups.eg);   // Griffe
+}
+// Wandregal zwischen Küchenfenster ⑤ (bis x 479) und Essfenster ④ (ab x 664): 1 m lang, 20 cm neben dem
+// Küchenfenster, ca. 80 cm über der Arbeitsplatte; darauf Pflanzen und zwei Lautsprecherboxen, rundherum gerahmte Fotos
+{
+  const sx0 = 499, sx1 = 599, sh = 0.91 + 0.8, wy = 728;
+  box(sx0, sx1, wy - 22, wy, sh - 0.03, sh, M('#d9bf93', { roughness: 0.6 }), groups.eg);          // Regalbrett (Eiche)
+  for (const x of [sx0 + 12, sx1 - 15]) box(x, x + 3, wy - 18, wy, sh - 0.15, sh - 0.03, M('#2b2e31'), groups.eg);   // Konsolen
+  // zwei Lautsprecher an den Enden, dazwischen zwei Pflanzen in runden Töpfen
+  const spk = M('#2a2c2f', { roughness: 0.6 }), mem = M('#121314', { roughness: 0.9 });
+  for (const x of [sx0 + 2, sx1 - 18]) {
+    box(x, x + 16, wy - 20, wy - 2, sh, sh + 0.26, spk, groups.eg);
+    for (const [hy, r] of [[0.18, 0.055], [0.07, 0.025]]) {
+      const c = addMesh(new THREE.CylinderGeometry(r, r, 0.006, 24), mem, groups.eg); c.rotation.x = Math.PI / 2;
+      c.position.set(X(x + 8), sh + hy, Z(wy - 20.3));
+    }
+  }
+  const leaf = [M('#4f8a3c', { roughness: 0.8 }), M('#6aa04a', { roughness: 0.8 }), M('#3e7a46', { roughness: 0.8 })];
+  [[sx0 + 35, M('#e9e4da', { roughness: 0.8 })], [sx0 + 63, M('#b8a58a', { roughness: 0.8 })]].forEach(([x, pot], i) => {
+    const t = addMesh(new THREE.CylinderGeometry(0.075, 0.06, 0.14, 20), pot, groups.eg); t.position.set(X(x), sh + 0.07, Z(wy - 11));
+    for (let k = 0; k < 5; k++) {
+      const b = addMesh(new THREE.SphereGeometry(0.05 + (k % 2) * 0.02, 10, 8), leaf[(i + k) % 3], groups.eg);
+      const a = k * 1.3; b.position.set(X(x + Math.cos(a) * 5), sh + 0.19 + (k % 3) * 0.04, Z(wy - 11 + Math.sin(a) * 4)); b.scale.set(1, 1.25, 0.85);
+    }
+  });
+  // Radio unterhalb auf der Arbeitsplatte (Bar), an der Wand
+  {
+    const x0 = 512, x1 = 546, y0 = 711, y1 = 726, h0 = 0.91;
+    box(x0, x1, y0, y1, h0, h0 + 0.17, M('#7a5638', { roughness: 0.55 }), groups.eg);               // Holzgehäuse
+    box(x0 + 2, x0 + 18, y0 - 0.4, y0, h0 + 0.03, h0 + 0.14, M('#c9bfae', { roughness: 0.9 }), groups.eg);   // Lautsprecherstoff
+    box(x0 + 21, x1 - 2, y0 - 0.4, y0, h0 + 0.1, h0 + 0.14, M('#e9e2cf', { roughness: 0.4 }), groups.eg);    // Skala
+    for (const x of [x0 + 24, x1 - 6]) cyl(x, y0 - 1, 1.4, h0 + 0.045, h0 + 0.075, M('#b9bec4', { metalness: 0.8, roughness: 0.3 }), groups.eg).rotation.x = Math.PI / 2;   // Drehknöpfe
+  }
+  // gerahmte Fotos rundherum (Bilder abstrakt: Himmel, Wiese, Berge, Wasser)
+  const photo = seed => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const k = c.getContext('2d');
+    const pal = [['#9cc3e6', '#5e8f4e', '#3d6b35'], ['#f2c48d', '#d9805b', '#5b4a6b'], ['#bcd8f0', '#e8eef2', '#7a8796'], ['#7fb2d6', '#2f6f99', '#e7d7b0'], ['#f5e1c8', '#8fb07a', '#c98a5a']][seed % 5];
+    k.fillStyle = pal[0]; k.fillRect(0, 0, 64, 64); k.fillStyle = pal[1];
+    k.beginPath(); k.moveTo(0, 40); k.lineTo(20, 22 + seed * 3 % 10); k.lineTo(40, 34); k.lineTo(64, 20); k.lineTo(64, 64); k.lineTo(0, 64); k.fill();
+    k.fillStyle = pal[2]; k.fillRect(0, 50, 64, 14);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return M('#ffffff', { map: t, roughness: 0.5 });
+  };
+  const frameM = [M('#1f1f1f'), M('#f2efe8'), M('#b88b5a')];
+  const frames = [[sx0 - 2, sh + 0.32, 30, 0.22], [sx0 + 34, sh + 0.38, 22, 0.3], [sx0 + 62, sh + 0.3, 38, 0.26], [sx0 - 2, sh - 0.5, 24, 0.3],
+                  [sx0 + 28, sh - 0.42, 34, 0.24], [sx1 - 24, sh - 0.54, 26, 0.34], [sx1 + 8, sh + 0.05, 22, 0.3], [sx0 - 30, sh - 0.05, 18, 0.24]];
+  frames.forEach(([x, y, w, h], i) => {
+    box(x, x + w, wy - 2, wy, y, y + h, frameM[i % 3], groups.eg);                                // Rahmen
+    const p = addMesh(new THREE.PlaneGeometry((w - 5) / 100, h - 0.05), photo(i), groups.eg, { shadow: false });
+    p.position.set(X(x + w / 2), y + h / 2, Z(wy - 2.1)); p.rotation.y = Math.PI;                 // Blick ins Zimmer (−y)
+  });
 }
 /* Wohnzimmer: Fernseher an der Stiegenwand, gegenüber der großen Fixverglasung ②.
    Ecksofa mit Blick zum Fernseher, Schwedenofen vor dem Kamin. */
