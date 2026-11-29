@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:35</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:45</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2291,11 +2291,18 @@ box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Obe
 box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
 box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kräuter am Fenster
 
-// Essplatz
-F(690, 900, 572, 658, 0.72, 0.76, mat.wood, groups.eg);
-F(700, 710, 582, 592, 0, 0.72, mat.wood, groups.eg); F(880, 890, 582, 592, 0, 0.72, mat.wood, groups.eg);
-F(700, 710, 638, 648, 0, 0.72, mat.wood, groups.eg); F(880, 890, 638, 648, 0, 0.72, mat.wood, groups.eg);
-[710, 775, 840].forEach(x => { F(x, x + 44, 522, 562, 0, 0.46, mat.wood, groups.eg); F(x, x + 44, 668, 708, 0, 0.46, mat.wood, groups.eg); });
+// Essplatz: weiter nördlich, Tisch 1,40 × 0,85 m quer gedreht und mit der Stirnseite ganz an der Wand,
+// 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
+F(692, 777, 588, 728, 0.72, 0.76, mat.wood, groups.eg);
+for (const [x, y] of [[700, 596], [759, 596], [700, 710], [759, 710]]) F(x, x + 10, y, y + 10, 0, 0.72, mat.wood, groups.eg);
+for (const y of [600, 664]) { F(647, 687, y, y + 44, 0, 0.46, mat.wood, groups.eg); F(782, 822, y, y + 44, 0, 0.46, mat.wood, groups.eg); }
+F(712, 756, 540, 580, 0, 0.46, mat.wood, groups.eg);
+for (const y of [612, 682]) {                                                // Barhocker vor der Arbeitsplatte D
+  cyl(590, y, 18, 0.62, 0.66, mat.wood, groups.eg);
+  cyl(590, y, 2.5, 0.02, 0.62, km.steel, groups.eg);
+  cyl(590, y, 15, 0, 0.02, km.steel, groups.eg);
+  cyl(590, y, 14, 0.25, 0.265, km.steel, groups.eg);                         // Fußring
+}
 /* Wohnzimmer: Fernseher an der Stiegenwand, gegenüber der großen Fixverglasung ②.
    Ecksofa mit Blick zum Fernseher, Schwedenofen vor dem Kamin. */
 box(576, 624, 80, 280, 0.06, 0.48, mat.wood, eg, { collide: true });      // Lowboard
