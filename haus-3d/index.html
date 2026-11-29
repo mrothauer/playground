@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 14:30</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 15:40</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1161,28 +1161,31 @@ heatPump(0, hpOld);
     }
     // Rumpf (Pulli), Hals, Kopf
     ball(V3(0, 0.1, 0.0), 0.13, jeans, 1.15, 0.6, 0.95);                       // Becken
-    limb(V3(0, 0.14, -0.01), V3(0, 0.42, -0.02), 0.115, pulli, 0.105);
-    ball(V3(0, 0.42, -0.02), 0.115, pulli, 1.35, 0.7, 0.85);                    // Schultern
-    limb(V3(0, 0.46, -0.02), V3(0, 0.53, -0.01), 0.04, skin);
+    {                                                                          // Oberkörper aus einem Guss (gedrehtes Profil): Taille, Brust, runde Schultern
+      const prof = [[0.0, 0.1], [0.1, 0.1], [0.108, 0.18], [0.104, 0.27], [0.112, 0.35], [0.118, 0.4], [0.108, 0.44], [0.075, 0.47], [0.04, 0.485], [0.0, 0.49]]
+        .map(([r, y]) => new THREE.Vector2(r, y));
+      const t = addMesh(new THREE.LatheGeometry(prof, 28), pulli, g); t.scale.set(1.25, 1, 0.78); t.position.z = -0.02;
+    }
+    limb(V3(0, 0.47, -0.02), V3(0, 0.54, -0.01), 0.038, skin);
     ball(V3(0, 0.625, 0.0), 0.092, skin, 0.95, 1.05, 1.0);                     // Kopf
     for (const sx of [-1, 1]) { ball(V3(0.032 * sx, 0.63, 0.084), 0.011, dark); ball(V3(0.09 * sx, 0.615, 0.0), 0.02, skin, 0.6, 1, 1); }
     ball(V3(0, 0.6, 0.092), 0.012, skin);                                      // Nase
     // Haare: hinten lang bis über die Schultern, seitlich unter der Haube
-    ball(V3(0, 0.6, -0.03), 0.098, hair, 1.0, 1.05, 0.95);
+    ball(V3(0, 0.625, -0.035), 0.098, hair, 1.0, 1.0, 0.92);                // Hinterkopf (nicht unters Kinn)
     limb(V3(0, 0.58, -0.06), V3(0, 0.42, -0.1), 0.07, hair, 0.075);
     for (const sx of [-1, 1]) limb(V3(0.075 * sx, 0.62, 0.01), V3(0.085 * sx, 0.5, -0.02), 0.03, hair, 0.035);
-    // weiße Strickhaube mit Umschlag und Bommel
+    // weiße Strickhaube mit Umschlag
     ball(V3(0, 0.655, -0.005), 0.1, haube, 1.0, 0.9, 1.0).geometry = new THREE.SphereGeometry(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
     const brim = addMesh(new THREE.CylinderGeometry(0.1, 0.098, 0.04, 22), haube, g); brim.position.set(0, 0.66, -0.005); brim.rotation.x = -0.12;
-    ball(V3(0, 0.765, -0.02), 0.035, haube);
     // Arme (Pullärmel): rechts Hand im Schoß, links zum Kater (Plan +x = welt +X = ihre linke Seite)
-    limb(V3(-0.165, 0.42, -0.02), V3(-0.18, 0.22, 0.02), 0.045, pulli, 0.04);
+    limb(V3(-0.13, 0.425, -0.02), V3(-0.175, 0.22, 0.02), 0.042, pulli, 0.038);
     limb(V3(-0.18, 0.22, 0.02), V3(-0.08, 0.15, 0.2), 0.038, pulli, 0.034);
     ball(V3(-0.07, 0.14, 0.235), 0.032, skin, 1, 0.7, 1.2);
-    limb(V3(0.165, 0.42, -0.02), V3(0.25, 0.25, 0.03), 0.045, pulli, 0.04);
+    limb(V3(0.13, 0.425, -0.02), V3(0.25, 0.25, 0.03), 0.042, pulli, 0.038);
     limb(V3(0.25, 0.25, 0.03), V3(0.36, 0.17, 0.08), 0.038, pulli, 0.034);
     ball(V3(0.395, 0.155, 0.09), 0.032, skin, 1.2, 0.7, 1);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    g.scale.setScalar(0.88);                                                    // etwas kleiner (Beine baumeln knapp über dem Boden)
     g.position.set(X(58), STRIP + 0.45, Z(803));
     groups.site.add(g);
   }
