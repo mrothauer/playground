@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 16:50</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2291,12 +2291,12 @@ box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Obe
 box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
 box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kräuter am Fenster
 
-// Essplatz: weiter nördlich, Tisch 1,40 × 0,85 m quer gedreht und mit der Stirnseite ganz an der Wand,
+// Essplatz: weiter nördlich, Tisch 1,60 × 0,85 m quer gedreht und mit der Stirnseite ganz an der Wand,
 // 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
-F(692, 777, 588, 728, 0.72, 0.76, mat.wood, groups.eg);
-for (const [x, y] of [[700, 596], [759, 596], [700, 710], [759, 710]]) F(x, x + 10, y, y + 10, 0, 0.72, mat.wood, groups.eg);
-for (const y of [600, 664]) { F(647, 687, y, y + 44, 0, 0.46, mat.wood, groups.eg); F(782, 822, y, y + 44, 0, 0.46, mat.wood, groups.eg); }
-F(712, 756, 540, 580, 0, 0.46, mat.wood, groups.eg);
+F(692, 777, 568, 728, 0.72, 0.76, mat.wood, groups.eg);
+for (const [x, y] of [[700, 576], [759, 576], [700, 710], [759, 710]]) F(x, x + 10, y, y + 10, 0, 0.72, mat.wood, groups.eg);
+for (const y of [588, 670]) { F(647, 687, y, y + 44, 0, 0.46, mat.wood, groups.eg); F(782, 822, y, y + 44, 0, 0.46, mat.wood, groups.eg); }
+F(712, 756, 520, 560, 0, 0.46, mat.wood, groups.eg);
 for (const y of [612, 682]) {                                                // Barhocker vor der Arbeitsplatte D
   cyl(590, y, 18, 0.62, 0.66, mat.wood, groups.eg);
   cyl(590, y, 2.5, 0.02, 0.62, km.steel, groups.eg);
@@ -2868,7 +2868,7 @@ const carport = { variants: [null], cars: null, roofs: [] };
   carport.anth = anth;
 }
 
-/* Autos (vereinfachte Modelle in Originalmaßen): Skoda Octavia Combi silber, Peugeot 208 lila. */
+/* Autos (vereinfachte Modelle in Originalmaßen): Skoda Octavia Combi silber, Peugeot 208 blaulila. */
 function makeCar({ L, W, H, wb, fo, color, kombi, plate, grille }) {
   /* Karosserie als glatte, gerundete Flächen: Querschnitte (Superellipsen) entlang der Länge, Seitenlinie
      über Splines; Glashaus darauf, Dach und Säulen in Wagenfarbe, Räder mit gerundeten Reifen. */
@@ -2970,7 +2970,7 @@ function makeCar({ L, W, H, wb, fo, color, kombi, plate, grille }) {
   const cars = new THREE.Group(); cars.userData.toggle = true; cars.visible = false; groups.site.add(cars);
   carport.cars = cars;
   carport.oct = makeCar({ L: 4.69, W: 1.83, H: 1.47, wb: 2.69, fo: 0.92, color: '#c2c7cc', kombi: true, plate: 'GM 471 OC' });
-  carport.p208 = makeCar({ L: 4.06, W: 1.75, H: 1.43, wb: 2.54, fo: 0.83, color: '#6d3f8c', kombi: false, plate: 'GM 208 LI', grille: 'wide' });
+  carport.p208 = makeCar({ L: 4.06, W: 1.75, H: 1.43, wb: 2.54, fo: 0.83, color: '#523f96', kombi: false, plate: 'GM 208 LI', grille: 'wide' });
   carport.oct.userData.toggle = carport.p208.userData.toggle = false;
   cars.add(carport.oct, carport.p208);
 }
