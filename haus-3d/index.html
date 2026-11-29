@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 17:10</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 18:15</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2302,6 +2302,14 @@ for (const y of [612, 682]) {                                                // 
   cyl(590, y, 2.5, 0.02, 0.62, km.steel, groups.eg);
   cyl(590, y, 15, 0, 0.02, km.steel, groups.eg);
   cyl(590, y, 14, 0.25, 0.265, km.steel, groups.eg);                         // Fußring
+}
+// Holzschrank 104 × 54 cm in der Ecke neben der Terrassentür ③ (Süd- und Westwand), Türen nach Osten
+{
+  const wd = M('#a7794c', { roughness: 0.7 }), wdD = M('#8f6440', { roughness: 0.7 }), x0 = 884, x1 = 988, y0 = 674, y1 = 728, h = 1.85;
+  box(x0, x1, y0 + 1, y1, 0.08, h, wd, groups.eg, { collide: true });                   // Korpus
+  box(x0 + 2, x1 - 2, y0 + 3, y1 - 2, 0, 0.08, wdD, groups.eg);                         // Sockel
+  for (const [a, b] of [[x0 + 1, (x0 + x1) / 2 - 0.3], [(x0 + x1) / 2 + 0.3, x1 - 1]]) box(a, b, y0, y0 + 1.2, 0.09, h - 0.01, wdD, groups.eg);   // zwei Türen
+  for (const x of [(x0 + x1) / 2 - 4, (x0 + x1) / 2 + 3]) box(x, x + 1, y0 - 1.5, y0, 0.85, 1.05, M('#2b2e31', { metalness: 0.6, roughness: 0.4 }), groups.eg);   // Griffe
 }
 /* Wohnzimmer: Fernseher an der Stiegenwand, gegenüber der großen Fixverglasung ②.
    Ecksofa mit Blick zum Fernseher, Schwedenofen vor dem Kamin. */
