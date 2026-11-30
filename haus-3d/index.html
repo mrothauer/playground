@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:30</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:40</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2282,8 +2282,21 @@ const spruceTex = (() => {
   for (let i = 0; i < 5; i++) { k.fillStyle = 'rgba(255,220,170,0.08)'; k.fillRect((i * 29 + 7) % 128, 0, 10, 256); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
+// Arbeitsplatte: dunkles Braun mit verwischten, gesprenkelten schwarz-roten Bereichen
+const topTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const k = c.getContext('2d');
+  k.fillStyle = '#3a2219'; k.fillRect(0, 0, 256, 256);
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) {                                           // verwischte Wolken
+    const x = rnd() * 256, y = rnd() * 256, rr = 10 + rnd() * 40, g = k.createRadialGradient(x, y, 0, x, y, rr);
+    const c0 = rnd() < 0.5 ? 'rgba(15,8,6,0.55)' : 'rgba(110,30,22,0.45)'; g.addColorStop(0, c0); g.addColorStop(1, 'rgba(0,0,0,0)');
+    k.fillStyle = g; k.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  for (let i = 0; i < 1800; i++) { k.fillStyle = ['#0e0907', '#6a1e16', '#4b2a1e', '#1c100c'][i % 4]; k.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 1.5, 1 + rnd() * 1.5); }   // Sprenkel
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+})();
 const km = {
-  front: M('#ffffff', { map: spruceTex, roughness: 0.55 }), top: M('#5a2c20', { roughness: 0.45 }), plinth: M('#3a3a3a'),
+  front: M('#ffffff', { map: spruceTex, roughness: 0.55 }), top: M('#ffffff', { map: topTex, roughness: 0.4 }), plinth: M('#3a3a3a'),
   black: M('#1d1e20', { roughness: 0.4 }), steel: M('#c3c7cb', { metalness: 0.6, roughness: 0.35 }),
   stove: M('#232425', { roughness: 0.55 }), fire: new THREE.MeshStandardMaterial({ color: '#ff8a2a', emissive: '#ff6a10', emissiveIntensity: 1.6 }),
   stone: M('#8d8a85', { roughness: 0.9 }), screen: new THREE.MeshStandardMaterial({ color: '#0d1014', roughness: 0.2, emissive: '#1a2533', emissiveIntensity: 0.4 }),
@@ -2329,7 +2342,16 @@ box(290, 340, 600, 660, 0.91, 0.915, km.black, eg);                       // Koc
 box(346, 348, 600, 660, 0.12, 0.8, km.black, eg);                         // Backofen
 box(285, 330, 590, 670, 1.55, 1.75, km.steel, eg);                        // Dunstabzug
 box(285, 320, 462, 590, 1.45, 2.18, km.front, eg);                        // Oberschränke
-box(285, 320, 670, 728, 1.45, 2.18, km.front, eg);
+// Hängekasten beim Fenster mit Glasfront: hohl, innen hell, ein Fachboden
+box(285, 318, 670, 672, 1.45, 2.18, km.front, eg); box(285, 318, 726, 728, 1.45, 2.18, km.front, eg);
+box(285, 318, 670, 728, 1.45, 1.47, km.front, eg); box(285, 318, 670, 728, 2.16, 2.18, km.front, eg);
+box(318, 320, 670, 728, 1.45, 1.475, km.front, eg); box(318, 320, 670, 728, 2.155, 2.18, km.front, eg);
+box(318, 320, 670, 672.5, 1.45, 2.18, km.front, eg); box(318, 320, 725.5, 728, 1.45, 2.18, km.front, eg);
+box(318, 320, 698, 700, 1.45, 2.18, km.front, eg);                        // Mittelsteg (zwei Glastüren)
+{ const g = box(318.6, 319.2, 672.5, 725.5, 1.475, 2.155, mat.glass, eg, { shadow: false }); g.renderOrder = 2; }
+box(286, 317, 671, 727, 1.79, 1.81, M('#f1ece2'), eg, { shadow: false });  // Fachboden hinter dem Glas
+box(286, 287, 671, 727, 1.46, 2.17, M('#efe9df'), eg, { shadow: false });  // helle Rückwand innen
+box(285, 320, 590, 670, 1.75, 2.18, km.front, eg);                        // Hängeschrank über dem Dunstabzug, oben bündig
 box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Oberschränke an der Windfangwand
 box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
 box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kräuter am Fenster
