@@ -107,6 +107,11 @@
     width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
     display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0,0,0,0.15);
   }
+  #resetBtn {
+    position: absolute; z-index: 6; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+    display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
   #fs .off { display: none; } body.fullscreen #fs .on { display: none; } body.fullscreen #fs .off { display: block; }
   #err { position: absolute; inset: auto 16px 16px 16px; z-index: 9; background: var(--panel); padding: 12px; border-radius: 8px; border: 1px solid var(--line); }
   @media (max-width: 520px) { .panel { width: auto; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); } .hud { top: auto; bottom: calc(160px + env(safe-area-inset-bottom, 0px)); } }
@@ -116,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:59</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 00:05</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -171,6 +176,9 @@
 </button>
 <button id="measure" aria-pressed="false" aria-label="Strecke messen" title="Strecke messen">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 15.5 15.5 3 21 8.5 8.5 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12.5l1.6 1.6M9.5 10l2.2 2.2M12 7.5l1.6 1.6M14.5 5l2.2 2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+</button>
+<button id="resetBtn" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </button>
 <div id="measureHint" hidden>Zwei Punkte antippen, um die Strecke zu messen</div>
 <div id="joy" hidden><div id="knob"></div></div>
@@ -3534,6 +3542,11 @@ function homeView() {
 }
 homeView();
 setView('aussen');
+// Zurücksetzen: Rundgang beenden, Außenansicht, Startausschnitt
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (walking) stopWalk();
+  setView('aussen'); homeView();
+});
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
