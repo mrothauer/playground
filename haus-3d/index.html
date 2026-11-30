@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:50</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2354,6 +2354,15 @@ box(286, 287, 671, 727, 1.46, 2.17, M('#efe9df'), eg, { shadow: false });  // he
 box(285, 320, 590, 670, 1.75, 2.18, km.front, eg);                        // Hängeschrank über dem Dunstabzug, oben bündig
 box(285, 286.2, 400, 728, 0.91, 1.45, km.top, eg, { shadow: false });     // Rückwand zum Technikraum wie die Arbeitsplatte
 box(285, 286.2, 590, 670, 1.45, 1.55, km.top, eg, { shadow: false });     // hinter dem Dunstabzug bis zu seiner Unterkante
+box(286.2, 361, 726.8, 728, 0.91, 1.45, km.top, eg, { shadow: false });   // Rückwand rechts neben dem Küchenfenster, gleich hoch
+// Geschirr im Glasschrank: unten Schüsselchen, oben Schüsseln (gestapelt)
+{
+  const bowlGeo = (r, h) => new THREE.LatheGeometry([[0, 0], [r * 0.55, 0], [r * 0.6, 0.004], [r * 0.9, h * 0.5], [r, h], [r * 0.93, h], [r * 0.83, h * 0.5], [r * 0.5, 0.008], [0, 0.008]].map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  const ceramic = [M('#f4f1ea', { roughness: 0.3 }), M('#d9e2e6', { roughness: 0.3 }), M('#e8dccb', { roughness: 0.3 })];
+  const stack = (x, y, h0, r, h, n, m) => { const geo = bowlGeo(r, h); for (let i = 0; i < n; i++) { const b = addMesh(geo, m, eg, { shadow: false }); b.position.set(X(x), h0 + i * h * 0.45, Z(y)); } };
+  [[680, 0], [690, 1], [708, 2], [718, 0]].forEach(([y, c]) => stack(302, y, 1.47, 0.055, 0.045, 4, ceramic[c]));   // Schüsselchen
+  [[686, 0], [713, 1]].forEach(([y, c]) => stack(302, y, 1.81, 0.12, 0.08, 3, ceramic[c]));                     // Schüsseln
+}
 box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Oberschränke an der Windfangwand
 box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
 box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kräuter am Fenster
