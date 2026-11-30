@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:55</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:59</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2064,6 +2064,7 @@ for (const [band, h0, h1] of [['eg', 0, 2.62], ['og', 2.96, 5.49]]) {
     const [face, dir] = inner[side], alongX = side === 'north' || side === 'south';
     for (const o of list) {
       if (side === 'west' && o.kind === 'door') continue;            // Haustür
+      if (side === 'south' && o.a === 361) continue;                  // Küchenfenster ⑤: kein Vorhang
       const og = o.t > 2.96, g = og ? groups.og : groups.eg, floor = og ? 2.96 : 0;
       const a = o.a - 12, b = o.b + 12, top = o.t + 0.12, bot = o.kind === 'door' ? floor + 0.01 : o.s + 0.01;
       const W = (b - a) / 100, H = top - bot, depth = face + dir * 7;
@@ -2339,6 +2340,13 @@ cyl(300, 507, 1.5, 0.91, 1.18, km.steel, eg);                             // Arm
 box(346, 348, 540, 598, 0.12, 0.8, km.front, eg);                         // Geschirrspüler mit Fichtenfront
 box(346, 348.5, 540, 598, 0.8, 0.87, km.steel, eg);                       // Bedienfeld oben (Edelstahl)
 box(290, 340, 600, 660, 0.91, 0.915, km.black, eg);                       // Kochfeld
+{                                                                          // Kochzonen (Ceranfeld): vier Kreise
+  const ringM = M('#5a5c5f', { roughness: 0.5 });
+  for (const [x, y, r] of [[302, 614, 8], [328, 614, 6.5], [302, 646, 6.5], [328, 646, 9]]) {
+    const ring = addMesh(new THREE.RingGeometry(r / 100 - 0.004, r / 100, 40), ringM, eg, { shadow: false });
+    ring.rotation.x = -Math.PI / 2; ring.position.set(X(x), 0.9155, Z(y));
+  }
+}
 box(346, 348, 600, 660, 0.12, 0.8, km.black, eg);                         // Backofen
 box(285, 330, 590, 670, 1.55, 1.75, km.steel, eg);                        // Dunstabzug
 box(285, 320, 462, 590, 1.45, 2.18, km.front, eg);                        // Oberschränke
@@ -2365,7 +2373,6 @@ box(286.2, 361, 726.8, 728, 0.91, 1.45, km.top, eg, { shadow: false });   // Rü
 }
 box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Oberschränke an der Windfangwand
 box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
-box(440, 470, 690, 715, 0.91, 1.1, km.plant, eg);                         // Kräuter am Fenster
 
 // Essplatz: weiter nördlich, Tisch 1,40 × 0,90 m quer gedreht und mit der Stirnseite ganz an der Wand,
 // 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
@@ -2443,7 +2450,7 @@ for (const y of [612, 682]) {                                                // 
   };
   const frameM = [M('#1f1f1f'), M('#f2efe8'), M('#b88b5a')];
   const frames = [[sx0 - 2, sh + 0.32, 30, 0.22], [sx0 + 34, sh + 0.38, 22, 0.3], [sx0 + 62, sh + 0.3, 38, 0.26], [sx0 - 2, sh - 0.5, 24, 0.3],
-                  [sx0 + 28, sh - 0.42, 34, 0.24], [sx1 - 24, sh - 0.54, 26, 0.34], [sx1 + 8, sh + 0.05, 22, 0.3], [sx0 - 30, sh - 0.05, 18, 0.24]];
+                  [sx0 + 28, sh - 0.42, 34, 0.24], [sx1 - 24, sh - 0.54, 26, 0.34], [sx1 + 8, sh + 0.05, 22, 0.3], [sx0 - 16, sh - 0.05, 15, 0.24]];
   frames.forEach(([x, y, w, h], i) => {
     box(x, x + w, wy - 2, wy, y, y + h, frameM[i % 3], groups.eg);                                // Rahmen
     const p = addMesh(new THREE.PlaneGeometry((w - 5) / 100, h - 0.05), photo(i), groups.eg, { shadow: false });
