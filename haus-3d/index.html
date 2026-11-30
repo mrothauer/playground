@@ -116,7 +116,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 29.11.2026, 19:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 30.11.2026, 23:30</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1956,6 +1956,31 @@ box(29, 988, 29, 728, -0.25, 0, mat.floorWood, groups.eg, { walk: true });
 // Fliesen in WC, Technik, Abstellraum
 box(29, 148, 29, 230, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: false });
 box(29, 268, 396, 728, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: false });
+// Wohnen/Essen: Eichenboden, quer verlegt (Dielen entlang Plan-y); Küche: dunkle Fliesen 60 × 60, beim Eingang schräg
+{
+  const planeFloor = (pts, h, m) => {
+    const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), -Z(y))));
+    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2);
+    const f = addMesh(geo, m, groups.eg, { shadow: false }); f.position.y = h; f.receiveShadow = true; return f;
+  };
+  const tex = (w, h, draw, rx, ry) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; };
+  const oakT = tex(380, 400, k => {                                        // 10 Dielen à 19 cm × 2 m, Stöße versetzt
+    const cols = ['#c9a36e', '#c29a64', '#cfab78', '#bd955f', '#c6a06a'];
+    for (let i = 0; i < 10; i++) {
+      const off = (i * 137) % 400;
+      for (const y0 of [off - 400, off]) { k.fillStyle = cols[(i + (y0 < 0 ? 2 : 0)) % 5]; k.fillRect(i * 38, y0, 38, 400); }
+      k.fillStyle = 'rgba(90,60,30,0.35)'; k.fillRect(i * 38, 0, 1, 400); k.fillRect(i * 38, off, 38, 1);
+      for (let g = 0; g < 6; g++) { k.fillStyle = 'rgba(120,80,40,0.12)'; k.fillRect(i * 38 + 4 + g * 6, 0, 1, 400); }
+    }
+  }, 1.9, 2.0);
+  planeFloor([[466, 250], [574, 250], [574, 29], [988, 29], [988, 728], [285, 728], [285, 396], [466, 396]], 0.002, M('#ffffff', { map: oakT, roughness: 0.55 }));
+  const tileT = tex(256, 256, k => {                                       // 2 × 2 Fliesen à 60 cm, dunkel, schmale Fuge
+    k.fillStyle = '#2b2927'; k.fillRect(0, 0, 256, 256);
+    [[0, 0, '#45423f'], [128, 0, '#403d3a'], [0, 128, '#3e3b38'], [128, 128, '#474440']].forEach(([x, y, c]) => { k.fillStyle = c; k.fillRect(x + 1, y + 1, 126, 126); });
+  }, 1.2, 1.2);
+  planeFloor([[285, 396], [466, 396], [466, 462], [560, 556], [560, 728], [285, 728]], 0.004, M('#ffffff', { map: tileT, roughness: 0.4 }));   // Schräge vom Kühlschrank zur Bar
+}
 // Sockel außen
 box(-11, 1028, -11, -9, -0.65, -0.005, mat.plinth, groups.eg, { shadow: false });
 box(-11, 1028, 766, 768, -0.65, -0.005, mat.plinth, groups.eg, { shadow: false });
@@ -2249,8 +2274,16 @@ railing(332, 430, 244, 249, 2.96, 3.92, groups.og);                             
 /* ---------- Möbel (vereinfacht, nach Polierplan) ---------- */
 const F = (x0, x1, y0, y1, h0, h1, m, g) => box(x0, x1, y0, y1, h0, h1, m, g, { collide: true });
 const eg = groups.eg;
+// Fichte, ca. 25 Jahre alt und nachgedunkelt: honigbraune Fronten mit feiner Maserung
+const spruceTex = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256; const k = c.getContext('2d');
+  k.fillStyle = '#c58c4e'; k.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 46; i++) { const x = (i * 37) % 128, w = 1 + (i % 3); k.fillStyle = i % 4 ? 'rgba(140,82,34,0.18)' : 'rgba(110,60,22,0.3)'; k.fillRect(x, 0, w, 256); }
+  for (let i = 0; i < 5; i++) { k.fillStyle = 'rgba(255,220,170,0.08)'; k.fillRect((i * 29 + 7) % 128, 0, 10, 256); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
 const km = {
-  front: M('#f4f3ef', { roughness: 0.5 }), top: M('#b58a5a', { roughness: 0.6 }), plinth: M('#3a3a3a'),
+  front: M('#ffffff', { map: spruceTex, roughness: 0.55 }), top: M('#5a2c20', { roughness: 0.45 }), plinth: M('#3a3a3a'),
   black: M('#1d1e20', { roughness: 0.4 }), steel: M('#c3c7cb', { metalness: 0.6, roughness: 0.35 }),
   stove: M('#232425', { roughness: 0.55 }), fire: new THREE.MeshStandardMaterial({ color: '#ff8a2a', emissive: '#ff6a10', emissiveIntensity: 1.6 }),
   stone: M('#8d8a85', { roughness: 0.9 }), screen: new THREE.MeshStandardMaterial({ color: '#0d1014', roughness: 0.2, emissive: '#1a2533', emissiveIntensity: 0.4 }),
@@ -2277,11 +2310,21 @@ counter(285, 347, 400, 728);   // A
 counter(347, 498, 666, 728);   // B
 counter(347, 404, 400, 462);   // C, endet am Kühlschrank
 counter(498, 560, 560, 728);   // D
-F(404, 466, 400, 462, 0, 2.18, km.front, eg);                             // Kühl-/Gefrierschrank hoch, bündig mit der Windfangwand (x 466)
-box(455, 458, 462, 465, 0.95, 1.95, km.steel, eg);                        // Griff
+F(404, 466, 400, 462, 0, 2.18, km.front, eg);                             // Kühl-/Gefrierkombination, Fichtenfront, bündig mit der Windfangwand (x 466)
+box(405, 465, 462, 462.6, 1.085, 1.095, km.plinth, eg, { shadow: false });  // Fuge: oben Kühlschrank, unten Gefrierschrank, gleich hoch
+box(455, 458, 462, 465, 1.2, 1.7, km.steel, eg);                          // Griff oben
+box(455, 458, 462, 465, 0.55, 0.98, km.steel, eg);                        // Griff unten
+// Mikrowelle links neben dem Kühlschrank auf der Arbeitsplatte C
+box(352, 400, 408, 448, 0.91, 1.2, M('#2b2d30', { roughness: 0.4 }), eg);
+box(356, 386, 448, 448.6, 0.95, 1.16, M('#0e1114', { roughness: 0.1, metalness: 0.5 }), eg);
+box(389, 397, 448, 448.6, 0.95, 1.16, M('#9a9ea3', { metalness: 0.6, roughness: 0.3 }), eg);
 box(290, 340, 480, 535, 0.905, 0.915, km.steel, eg);                      // Spüle
+box(292, 338, 482, 533, 0.912, 0.916, M('#8f9499', { metalness: 0.6, roughness: 0.4 }), eg, { shadow: false });   // Becken
+box(290, 340, 408, 480, 0.91, 0.914, km.steel, eg);                       // Abtropffläche fast bis in die Ecke
+for (let y = 414; y < 476; y += 6) box(296, 334, y, y + 2, 0.914, 0.917, M('#9fa4a9', { metalness: 0.6, roughness: 0.35 }), eg, { shadow: false });   // Rillen
 cyl(300, 507, 1.5, 0.91, 1.18, km.steel, eg);                             // Armatur
-box(346, 348, 540, 598, 0.15, 0.8, km.steel, eg);                         // Geschirrspüler-Front
+box(346, 348, 540, 598, 0.12, 0.8, km.front, eg);                         // Geschirrspüler mit Fichtenfront
+box(346, 348.5, 540, 598, 0.8, 0.87, km.steel, eg);                       // Bedienfeld oben (Edelstahl)
 box(290, 340, 600, 660, 0.91, 0.915, km.black, eg);                       // Kochfeld
 box(346, 348, 600, 660, 0.12, 0.8, km.black, eg);                         // Backofen
 box(285, 330, 590, 670, 1.55, 1.75, km.steel, eg);                        // Dunstabzug
