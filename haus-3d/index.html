@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 14:35</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 14:45</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2493,11 +2493,32 @@ for (const y of [612, 682]) {                                                // 
     p.position.set(X(x + w / 2), y + h / 2, Z(wy - 2.1)); p.rotation.y = Math.PI;                 // Blick ins Zimmer (−y)
   });
 }
-/* Wohnzimmer: Fernseher an der Stiegenwand, gegenüber der großen Fixverglasung ②.
+/* Wohnzimmer: Fernseher in der weißen Regalwand an der Stiegenwand, gegenüber der großen Fixverglasung ②.
    Ecksofa mit Blick zum Fernseher, Schwedenofen vor dem Kamin. */
-box(576, 624, 80, 280, 0.06, 0.48, mat.wood, eg, { collide: true });      // Lowboard
-box(576, 624, 80, 280, 0, 0.06, km.plinth, eg);
-box(575, 579, 110, 240, 0.98, 1.72, km.screen, eg);                       // Fernseher 65"
+// Weiße Regalwand über die ganze Stiegenwand (y 29–246, 40 cm tief), Fernseher 55" steht im Mittelfach;
+// darüber ca. 1 m frei, oben ein weißer Hängeschrank mit 3 Türen, 40 cm hoch
+{
+  const wh = M('#f7f6f2', { roughness: 0.5 }), gap = M('#d4d2cc'), x0 = 574, x1 = 614, y0 = 29, y1 = 246, top = 1.62;
+  box(x0, x1 - 2, y0, y1, 0, 0.06, gap, eg);                                                     // Sockel
+  F(x0, x1, y0, y1, 0.06, 0.5, wh, eg);                                                          // Unterschränke mit Türen
+  for (const y of [y0 + 54, (y0 + y1) / 2, y1 - 54]) box(x1, x1 + 0.4, y - 0.3, y + 0.3, 0.07, 0.49, gap, eg, { shadow: false });   // Türfugen
+  box(x0, x0 + 1.5, y0, y1, 0.5, top, wh, eg);                                                   // Rückwand
+  box(x0, x1, y0, y1, top - 0.03, top, wh, eg);                                                  // Deckboden
+  for (const [a, b] of [[y0, y0 + 2], [y0 + 43, y0 + 45], [y1 - 45, y1 - 43], [y1 - 2, y1]]) box(x0, x1, a, b, 0.5, top, wh, eg, { collide: true });   // Seiten/Trennwände
+  for (const y of [y0, y1 - 45]) for (const h of [0.88, 1.25]) box(x0, x1, y + 2, y + 43, h - 0.02, h, wh, eg);                       // offene Fächer links/rechts
+  // Fernseher 55" (1,23 × 0,71 m) auf einem Standfuß
+  const tvY = (y0 + y1) / 2;
+  box(588, 600, tvY - 15, tvY + 15, 0.5, 0.51, km.black, eg);                                    // Fuß
+  box(593, 596, tvY - 3, tvY + 3, 0.51, 0.6, km.black, eg);
+  box(591, 594, tvY - 61.5, tvY + 61.5, 0.58, 1.29, km.screen, eg);                              // Bildschirm
+  // ein paar Dinge in den offenen Fächern
+  box(590, 605, y0 + 6, y0 + 20, 0.5, 0.72, M('#7a8a96'), eg); box(590, 605, y0 + 22, y0 + 38, 0.5, 0.66, M('#c9a46b'), eg);
+  box(588, 606, y1 - 40, y1 - 8, 0.88, 1.0, M('#a6534a'), eg); cyl(598, y1 - 22, 7, 1.25, 1.42, km.pot, eg);
+  // Hängeschrank oben, 3 Türen
+  const hb = 2.18, ht = hb + 0.4;
+  box(x0, x0 + 36, y0, y1, hb, ht, wh, eg);
+  for (const y of [y0 + 72.3, y0 + 144.7]) box(x0 + 36, x0 + 36.4, y - 0.3, y + 0.3, hb + 0.01, ht - 0.01, gap, eg, { shadow: false });
+}
 box(679, 853, 95, 290, 0, 0.012, km.rug, eg, { shadow: false });          // Teppich
 F(710, 790, 140, 240, 0, 0.38, mat.wood, eg);                              // Couchtisch
 F(850, 935, 70, 310, 0, 0.42, mat.sofa, eg);                               // Sofa lang, Blick nach Westen
