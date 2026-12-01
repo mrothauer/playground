@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 14:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 15:00</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1977,6 +1977,16 @@ box(29, 988, 29, 728, -0.25, 0, mat.floorWood, groups.eg, { walk: true });
 // Fliesen in WC, Technik, Abstellraum
 box(29, 148, 29, 230, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: false });
 box(29, 268, 396, 728, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: false });
+// Vorhaus (Windfang): braune Fliesen ca. 30 × 30 cm
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128; const k = c.getContext('2d');
+  k.fillStyle = '#4e3a2c'; k.fillRect(0, 0, 128, 128);
+  [[0, 0, '#86613f'], [64, 0, '#7d5939'], [0, 64, '#7a5636'], [64, 64, '#896442']].forEach(([x, y, col]) => { k.fillStyle = col; k.fillRect(x + 1, y + 1, 62, 62); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 0.6, 1 / 0.6);
+  const sh = new THREE.Shape([[29, 245], [163, 245], [163, 250], [449, 250], [449, 380], [29, 380]].map(([x, y]) => new THREE.Vector2(X(x), -Z(y))));
+  const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2);
+  const f = addMesh(geo, M('#ffffff', { map: t, roughness: 0.45 }), groups.eg, { shadow: false }); f.position.y = 0.004; f.receiveShadow = true;
+}
 // Wohnen/Essen: Eichenboden, quer verlegt (Dielen entlang Plan-y); Küche: dunkle Fliesen 60 × 60, beim Eingang schräg
 {
   const planeFloor = (pts, h, m) => {
@@ -2399,10 +2409,8 @@ box(347, 404, 396, 430, 1.45, hkTop, km.front, eg);                       // Obe
   const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), -Z(y))));
   const geo = new THREE.ExtrudeGeometry(sh, { depth: hkTop - 1.45, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
   const m = addMesh(geo, km.front, eg); m.position.y = 1.45;
-  const L = Math.hypot(27, 32), d = addMesh(new THREE.BoxGeometry(L / 100 - 0.03, hkTop - 1.45 - 0.03, 0.008), km.front, eg);   // Türblatt, leicht vorstehend
-  d.position.set(X(333.5) + 0.004 * 32 / L, (1.45 + hkTop) / 2, Z(446) + 0.004 * 27 / L); d.rotation.y = -Math.atan2(32, 27);
-  const hnd = addMesh(new THREE.BoxGeometry(0.012, 0.14, 0.015), km.steel, eg);
-  hnd.position.set(X(343) + 0.012, 1.55, Z(436) + 0.012); hnd.rotation.y = d.rotation.y;
+  const hnd = addMesh(new THREE.BoxGeometry(0.012, 0.14, 0.015), km.steel, eg);           // Griff an der schrägen Tür
+  hnd.position.set(X(343) + 0.006, 1.55, Z(436) + 0.006); hnd.rotation.y = -Math.atan2(32, 27);
 }
 // Fugen zwischen den Hängeschrank-Türen (unten sichtbar)
 for (const y of [526, 590]) box(319.6, 320.2, y - 0.3, y + 0.3, 1.45, hkTop, km.plinth, eg, { shadow: false });
@@ -2500,8 +2508,15 @@ for (const y of [612, 682]) {                                                // 
 {
   const wh = M('#f7f6f2', { roughness: 0.5 }), gap = M('#d4d2cc'), x0 = 574, x1 = 614, y0 = 29, y1 = 246, top = 1.62;
   box(x0, x1 - 2, y0, y1, 0, 0.06, gap, eg);                                                     // Sockel
-  F(x0, x1, y0, y1, 0.06, 0.5, wh, eg);                                                          // Unterschränke mit Türen
-  for (const y of [y0 + 54, (y0 + y1) / 2, y1 - 54]) box(x1, x1 + 0.4, y - 0.3, y + 0.3, 0.07, 0.49, gap, eg, { shadow: false });   // Türfugen
+  F(x0, x1, y0, y0 + 45, 0.06, 0.5, wh, eg); F(x0, x1, y1 - 45, y1, 0.06, 0.5, wh, eg);           // links/rechts Unterschränke mit Tür
+  for (const y of [y0 + 44.7, y1 - 44.7]) box(x1, x1 + 0.4, y - 0.3, y + 0.3, 0.07, 0.49, gap, eg, { shadow: false });   // Türfugen
+  // unter dem Fernseher offene Fächer (ohne Türen): Boden, Deckplatte, Rückwand, Mittelwand
+  box(x0, x1, y0 + 45, y1 - 45, 0.06, 0.08, wh, eg);
+  F(x0, x1, y0 + 45, y1 - 45, 0.47, 0.5, wh, eg);
+  box(x0, x0 + 1.5, y0 + 45, y1 - 45, 0.08, 0.47, wh, eg);
+  box(x0, x1, (y0 + y1) / 2 - 1, (y0 + y1) / 2 + 1, 0.08, 0.47, wh, eg);
+  box(590, 610, y0 + 52, y0 + 92, 0.08, 0.15, M('#2f3236'), eg);                                   // Receiver/Konsole im Fach
+  box(588, 606, y1 - 92, y1 - 60, 0.08, 0.33, M('#b6875a'), eg);                                   // Körbe/Bücher
   box(x0, x0 + 1.5, y0, y1, 0.5, top, wh, eg);                                                   // Rückwand
   box(x0, x1, y0, y1, top - 0.03, top, wh, eg);                                                  // Deckboden
   for (const [a, b] of [[y0, y0 + 2], [y0 + 43, y0 + 45], [y1 - 45, y1 - 43], [y1 - 2, y1]]) box(x0, x1, a, b, 0.5, top, wh, eg, { collide: true });   // Seiten/Trennwände
@@ -2515,7 +2530,7 @@ for (const y of [612, 682]) {                                                // 
   box(590, 605, y0 + 6, y0 + 20, 0.5, 0.72, M('#7a8a96'), eg); box(590, 605, y0 + 22, y0 + 38, 0.5, 0.66, M('#c9a46b'), eg);
   box(588, 606, y1 - 40, y1 - 8, 0.88, 1.0, M('#a6534a'), eg); cyl(598, y1 - 22, 7, 1.25, 1.42, km.pot, eg);
   // Hängeschrank oben, 3 Türen
-  const hb = 2.18, ht = hb + 0.4;
+  const hb = 1.98, ht = hb + 0.4;
   box(x0, x0 + 36, y0, y1, hb, ht, wh, eg);
   for (const y of [y0 + 72.3, y0 + 144.7]) box(x0 + 36, x0 + 36.4, y - 0.3, y + 0.3, hb + 0.01, ht - 0.01, gap, eg, { shadow: false });
 }
@@ -2603,7 +2618,7 @@ doorLeaf({ axis: 'z', t: 1007, a: 537, b: 633.5, base: 0, top: 2.225, hinge: 'b'
 doorLeaf({ axis: 'z', t: 325, a: 280, b: 368, base: 2.96, top: 5.025, hinge: 'a', swing: [-1, 0], group: groups.og });            // Bad
 doorLeaf({ axis: 'x', t: 427, a: 345, b: 430, base: 2.96, top: 5.025, hinge: 'a', swing: [0, 1], group: groups.og });             // Kinderzimmer West
 doorLeaf({ axis: 'x', t: 427, a: 470, b: 550, base: 2.96, top: 5.025, hinge: 'b', swing: [0, 1], group: groups.og });             // Kinderzimmer Ost
-doorLeaf({ axis: 'z', t: 457.5, a: 254, b: 342, base: 0, top: 2.065, hinge: 'a', swing: [1, 0], group: groups.eg });                // Wohnzimmer
+doorLeaf({ axis: 'z', t: 457.5, a: 254, b: 342, base: 0, top: 2.065, hinge: 'a', swing: [-1, 0], group: groups.eg });               // Wohnzimmer, geht ins Vorhaus auf
 doorLeaf({ axis: 'x', t: 243, a: 468, b: 556, base: 0, top: 2.065, hinge: 'a', swing: [0, -1], group: groups.eg });                // Speisekammer
 doorLeaf({ axis: 'z', t: 569, a: 268, b: 352, base: 2.96, top: 5.025, hinge: 'a', swing: [1, 0], group: groups.og });             // Schlafzimmer
 doorLeaf({ axis: 'x', t: 10, a: 881, b: 977, base: 2.96, top: 5.185, hinge: 'b', swing: [0, 1], kind: 'glass', group: groups.og }); // Balkontür
