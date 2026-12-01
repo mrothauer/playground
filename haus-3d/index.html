@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 00:05</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 14:35</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -342,6 +342,17 @@ function box(x0, x1, y0, y1, h0, h1, material, group, opts) {
 /* Wand mit Öffnungen.
    axis 'x': Wand läuft entlang x (from..to), Dicke über y (t0..t1). axis 'z': umgekehrt.
    openings: {a,b} entlang der Wand (cm), {s,t} Höhe (m), kind 'win' | 'door'. */
+// Wildeiche für Innentüren und Türstöcke: warmes Mittelbraun, lebhafte Maserung mit Ästen
+const wildOak = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const k = c.getContext('2d');
+  k.fillStyle = '#b3895d'; k.fillRect(0, 0, 128, 512);
+  let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { k.fillStyle = rnd() < 0.5 ? 'rgba(110,72,38,0.22)' : 'rgba(215,180,130,0.18)'; k.fillRect(rnd() * 128, 0, 1 + rnd() * 3, 512); }
+  for (let i = 0; i < 6; i++) { const x = rnd() * 128, y = rnd() * 512, rr = 3 + rnd() * 5;
+    const g = k.createRadialGradient(x, y, 0, x, y, rr * 2.5); g.addColorStop(0, 'rgba(70,42,20,0.85)'); g.addColorStop(0.35, 'rgba(95,60,30,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    k.fillStyle = g; k.beginPath(); k.ellipse(x, y, rr * 2, rr * 3.5, 0, 0, Math.PI * 2); k.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return M('#ffffff', { map: t, roughness: 0.6 });
+})();
 function wall(axis, t0, t1, from, to, h0, h1, openings, material, group, collide = true, fittings = true) {
   const pts = new Set([from, to]);
   openings.forEach(o => { if (o.a > from && o.a < to) pts.add(o.a); if (o.b > from && o.b < to) pts.add(o.b); });
@@ -359,7 +370,9 @@ function wall(axis, t0, t1, from, to, h0, h1, openings, material, group, collide
   if (fittings) openings.forEach(o => {
     if (o.s < h0 - 0.001 || o.t > h1 + 0.001) return;
     const fh = 0.06;
-    const fr = (p, q, s, t) => axis === 'x' ? box(p, q, mid - 4, mid + 4, s, t, mat.frame, group) : box(mid - 4, mid + 4, p, q, s, t, mat.frame, group);
+    const inDoor = o.kind === 'door' && material === mat.inner;               // Innentür: Türstock Wildeiche über die ganze Wandstärke
+    const fm = inDoor ? wildOak : mat.frame, w0 = inDoor ? t0 - 1.5 : mid - 4, w1 = inDoor ? t1 + 1.5 : mid + 4;
+    const fr = (p, q, s, t) => axis === 'x' ? box(p, q, w0, w1, s, t, fm, group) : box(w0, w1, p, q, s, t, fm, group);
     fr(o.a, o.a + f, o.s, o.t); fr(o.b - f, o.b, o.s, o.t); fr(o.a, o.b, o.t - fh, o.t);
     if (o.kind === 'win') {
       fr(o.a, o.b, o.s, o.s + fh);
@@ -2005,8 +2018,7 @@ box(29, 318, 29, 418, 2.96, 2.964, mat.tile, groups.og, { walk: true, shadow: fa
 // weiße Deckenuntersicht im EG
 for (const [a, b, c, d] of [[29, 327, 29, 728], [558, 988, 29, 728], [327, 558, 246, 728]]) box(a, b, c, d, 2.605, 2.62, mat.inner, groups.og, { shadow: false });
 // Stahlträger HEB 240 als Unterzug im Wohnbereich
-box(443, 988, 380, 396, 2.38, 2.62, mat.inner, groups.eg);
-box(437, 449, 380, 396, 0, 2.38, mat.inner, groups.eg, { collide: true });
+box(437, 449, 380, 396, 0, 2.62, mat.inner, groups.eg, { collide: true });
 
 // Decke OG (Dachboden darüber)
 box(29, 988, 29, 728, 5.49, 5.80, mat.slab, groups.roof);
@@ -2357,7 +2369,8 @@ box(290, 340, 600, 660, 0.91, 0.915, km.black, eg);                       // Koc
 }
 box(346, 348, 600, 660, 0.12, 0.8, km.black, eg);                         // Backofen
 box(285, 330, 590, 670, 1.55, 1.75, km.steel, eg);                        // Dunstabzug
-box(285, 320, 462, 590, 1.45, 2.18, km.front, eg);                        // Oberschränke
+const hkTop = 2.42;                                                       // Hängekästen reichen ein gutes Stück höher (außer der Glasvitrine)
+box(285, 320, 462, 590, 1.45, hkTop, km.front, eg);                       // Oberschränke
 // Hängekasten beim Fenster mit Glasfront: hohl, innen hell, ein Fachboden
 box(285, 318, 670, 672, 1.45, 2.18, km.front, eg); box(285, 318, 726, 728, 1.45, 2.18, km.front, eg);
 box(285, 318, 670, 728, 1.45, 1.47, km.front, eg); box(285, 318, 670, 728, 2.16, 2.18, km.front, eg);
@@ -2367,7 +2380,7 @@ box(318, 320, 698, 700, 1.45, 2.18, km.front, eg);                        // Mit
 { const g = box(318.6, 319.2, 672.5, 725.5, 1.475, 2.155, mat.glass, eg, { shadow: false }); g.renderOrder = 2; }
 box(286, 317, 671, 727, 1.79, 1.81, M('#f1ece2'), eg, { shadow: false });  // Fachboden hinter dem Glas
 box(286, 287, 671, 727, 1.46, 2.17, M('#efe9df'), eg, { shadow: false });  // helle Rückwand innen
-box(285, 320, 590, 670, 1.75, 2.18, km.front, eg);                        // Hängeschrank über dem Dunstabzug, oben bündig
+box(285, 320, 590, 670, 1.75, hkTop, km.front, eg);                       // Hängeschrank über dem Dunstabzug, oben bündig
 box(285, 286.2, 400, 728, 0.91, 1.45, km.top, eg, { shadow: false });     // Rückwand zum Technikraum wie die Arbeitsplatte
 box(285, 286.2, 590, 670, 1.45, 1.55, km.top, eg, { shadow: false });     // hinter dem Dunstabzug bis zu seiner Unterkante
 box(286.2, 361, 726.8, 728, 0.91, 1.45, km.top, eg, { shadow: false });   // Rückwand rechts neben dem Küchenfenster, gleich hoch
@@ -2379,8 +2392,23 @@ box(286.2, 361, 726.8, 728, 0.91, 1.45, km.top, eg, { shadow: false });   // Rü
   [[680, 0], [690, 1], [708, 2], [718, 0]].forEach(([y, c]) => stack(302, y, 1.47, 0.055, 0.045, 4, ceramic[c]));   // Schüsselchen
   [[686, 0], [713, 1]].forEach(([y, c]) => stack(302, y, 1.81, 0.12, 0.08, 3, ceramic[c]));                     // Schüsseln
 }
-box(347, 404, 396, 430, 1.45, 2.18, km.front, eg);                        // Oberschränke an der Windfangwand
-box(285, 320, 400, 462, 1.45, 2.18, km.front, eg);
+box(347, 404, 396, 430, 1.45, hkTop, km.front, eg);                       // Oberschränke an der Windfangwand, durchgehend bis zum Kühlschrank
+// Eckschrank: verbindet beide Zeilen, Tür schräg über Eck
+{
+  const pts = [[285, 396], [347, 396], [347, 430], [320, 462], [285, 462]];
+  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), -Z(y))));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: hkTop - 1.45, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+  const m = addMesh(geo, km.front, eg); m.position.y = 1.45;
+  const L = Math.hypot(27, 32), d = addMesh(new THREE.BoxGeometry(L / 100 - 0.03, hkTop - 1.45 - 0.03, 0.008), km.front, eg);   // Türblatt, leicht vorstehend
+  d.position.set(X(333.5) + 0.004 * 32 / L, (1.45 + hkTop) / 2, Z(446) + 0.004 * 27 / L); d.rotation.y = -Math.atan2(32, 27);
+  const hnd = addMesh(new THREE.BoxGeometry(0.012, 0.14, 0.015), km.steel, eg);
+  hnd.position.set(X(343) + 0.012, 1.55, Z(436) + 0.012); hnd.rotation.y = d.rotation.y;
+}
+// Fugen zwischen den Hängeschrank-Türen (unten sichtbar)
+for (const y of [526, 590]) box(319.6, 320.2, y - 0.3, y + 0.3, 1.45, hkTop, km.plinth, eg, { shadow: false });
+box(375.2, 375.8, 429.6, 430.2, 1.45, hkTop, km.plinth, eg, { shadow: false });
+// Unterzug (I-Träger) im Wohnzimmer, mit Fichte verkleidet, ca. 30 × 30 cm, mittig zwischen Windfang-Türstock und Kühlschrank
+box(443, 988, 354, 384, 2.32, 2.62, km.front, groups.eg);
 
 // Essplatz: weiter nördlich, Tisch 1,40 × 0,90 m quer gedreht und mit der Stirnseite ganz an der Wand,
 // 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
@@ -2510,7 +2538,7 @@ F(895, 985, 527, 722, 2.96, 3.41, mat.bed, groups.og); F(560, 760, 668, 728, 2.9
    Türblätter drehen sich um ihr Band. Beim Rundgang gehen sie auf, sobald man
    näher als 1,6 m herankommt, und schließen sich wieder, wenn man weg ist. */
 const doors = [];
-const doorMat = { white: M('#f6f5f1', { roughness: 0.6 }), entry: M('#6a4127', { roughness: 0.6 }), wood: M('#8b867d', { roughness: 0.9 }), handle: km.steel };
+const doorMat = { white: wildOak, entry: M('#6a4127', { roughness: 0.6 }), wood: M('#8b867d', { roughness: 0.9 }), handle: km.steel };   // white = Innentüren (Wildeiche)
 function doorLeaf({ axis, t, a, b, base, top, hinge, swing, kind = 'white', group, rest = 0 }) {
   // axis: Richtung der Wand ('x' oder 'z'); t: Wandmitte quer (cm); a..b: lichte Öffnung entlang der Wand (cm)
   const w = (b - a - 12) / 100, h = top - base - 0.06, th = 0.04;
