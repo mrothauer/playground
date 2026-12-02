@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 21:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 22:05</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -416,6 +416,16 @@ function box(x0, x1, y0, y1, h0, h1, material, group, opts) {
   m.position.set(X((x0 + x1) / 2), (h0 + h1) / 2, Z((y0 + y1) / 2));
   return m;
 }
+
+// Möbel: Kästen mit leicht gerundeten Kanten (r je nach Größe, max. 1,5 cm) – wirkt deutlich weniger nach Bauklotz
+const rbox = (x0, x1, y0, y1, h0, h1, m, g, r = 0.015, opts = { collide: true }) => {
+  const w = Math.abs(x1 - x0) / 100, d = Math.abs(y1 - y0) / 100, h = h1 - h0;
+  if (w <= 0 || d <= 0 || h <= 0) return null;
+  const rr = Math.min(r, w / 2 - 0.001, d / 2 - 0.001, h / 2 - 0.001);
+  if (rr < 0.003) return box(x0, x1, y0, y1, h0, h1, m, g, opts);
+  const o = addMesh(new RoundedBoxGeometry(w, h, d, r > 0.03 ? 4 : 2, rr), m, g, opts);
+  o.position.set(X((x0 + x1) / 2), (h0 + h1) / 2, Z((y0 + y1) / 2)); return o;
+};
 
 /* Wand mit Öffnungen.
    axis 'x': Wand läuft entlang x (from..to), Dicke über y (t0..t1). axis 'z': umgekehrt.
@@ -1585,6 +1595,21 @@ const terrH = (x, y) => tTop - 0.015 * Math.max(0, Math.max(x - 1026, y - 766)) 
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   addMesh(g, concrete, groups.site, { walk: true });
 }
+/* Zwei Holzbänke auf der Terrasse (vergraut wie die Bank an der Westseite), beide mit Blick in den Garten (Plan +x):
+   eine an der Hauswand 0,5 m nördlich der Terrassentür, eine im offenen Teil 0,5 m vor der Stufe zum Garten. */
+function terraceBench(xb, y0, y1) {                                        // xb: Hinterkante (Lehne), Sitz Richtung +x
+  const bw = M('#958f85', { roughness: 0.9 }), base = terrH(xb + 25, (y0 + y1) / 2), seat = base + 0.45;
+  for (let i = 0; i < 6; i++) rbox(xb + 4 + i * 9, xb + 9 + i * 9, y0, y1, seat - 0.05, seat, bw, groups.site, 0.006, {});   // Sitzlatten
+  for (const y of [y0 + 8, y1 - 13]) {
+    rbox(xb + 46, xb + 54, y, y + 5, base, seat - 0.05, bw, groups.site, 0.006);                  // Vorderbein
+    rbox(xb, xb + 7, y, y + 5, base, base + 0.8, bw, groups.site, 0.006);                         // Hinterbein bis zur Lehne
+    rbox(xb, xb + 54, y, y + 5, seat - 0.12, seat - 0.05, bw, groups.site, 0.006, {});            // Querholz
+  }
+  rbox(xb + 7, xb + 9.4, y0, y1, base + 0.61, base + 0.78, bw, groups.site, 0.006, {});           // Lehnenbrett
+}
+terraceBench(1033, 242, 402);                                              // an der Hauswand, 50 cm neben der Terrassentür
+terraceBench(1272, 464, 624);                                              // in der offenen Lücke zum Garten, Vorderkante 50 cm vor der Stufe (x 1376)
+
 // Holzstufe am Übergang vom schmalen zum breiten Teil (auf halber Höhe)
 box(587, 617, 791, 914, STRIP, (STRIP + tTop) / 2, M('#928c83', { roughness: 0.9 }), groups.site, { walk: true });
 // geneigte Platte: dir 'east' (Wand bei x0, fällt nach Osten) oder 'south' (Wand bei y0, fällt nach Süden)
@@ -2437,15 +2462,6 @@ railing(332, 430, 244, 249, 2.96, 3.92, groups.og);                             
 }
 
 /* ---------- Möbel (vereinfacht, nach Polierplan) ---------- */
-// Möbel: Kästen mit leicht gerundeten Kanten (r je nach Größe, max. 1,5 cm) – wirkt deutlich weniger nach Bauklotz
-const rbox = (x0, x1, y0, y1, h0, h1, m, g, r = 0.015, opts = { collide: true }) => {
-  const w = Math.abs(x1 - x0) / 100, d = Math.abs(y1 - y0) / 100, h = h1 - h0;
-  if (w <= 0 || d <= 0 || h <= 0) return null;
-  const rr = Math.min(r, w / 2 - 0.001, d / 2 - 0.001, h / 2 - 0.001);
-  if (rr < 0.003) return box(x0, x1, y0, y1, h0, h1, m, g, opts);
-  const o = addMesh(new RoundedBoxGeometry(w, h, d, r > 0.03 ? 4 : 2, rr), m, g, opts);
-  o.position.set(X((x0 + x1) / 2), (h0 + h1) / 2, Z((y0 + y1) / 2)); return o;
-};
 const F = (x0, x1, y0, y1, h0, h1, m, g) => rbox(x0, x1, y0, y1, h0, h1, m, g);
 const eg = groups.eg;
 // Fichte, ca. 25 Jahre alt und nachgedunkelt: honigbraune Fronten mit feiner Maserung
