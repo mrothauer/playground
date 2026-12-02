@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:55</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1309,7 +1309,7 @@ kiesBox(-9, 617, 766, 791, -0.65, STRIP - 0.03);
   const inner = M('#e4e2da', { roughness: 0.8 }), wl = 4, cH = 2.52;
   box(400, 1026, -330, -39, -0.07, -0.04, M('#b9b2a3', { roughness: 0.9 }), groups.site, { walk: true });
   // Fenster: Nordwand im Osteck (gegenüber der Tür) und Ostwand vorne zur Tür hin, je ca. 0,9 × 1,0 m
-  const wN = [-318, -228], wE = [705, 795], ws = 1.0, wt = 2.0;
+  const wN = [-318, -228], wE = [775, 865], ws = 1.0, wt = 2.0;
   box(400, 400 + wl, -330, wN[0], -0.07, cH, green, groups.site, { collide: true });                   // Nord
   box(400, 400 + wl, wN[1], -39, -0.07, cH, green, groups.site, { collide: true });
   box(400, 400 + wl, wN[0], wN[1], -0.07, ws, green, groups.site, { collide: true });
@@ -2574,25 +2574,35 @@ for (const y of [612, 682]) {                                                // 
 }
 box(679, 853, 95, 290, 0, 0.012, km.rug, eg, { shadow: false });          // Teppich
 F(710, 790, 140, 240, 0, 0.38, mat.wood, eg);                              // Couchtisch
-F(850, 935, 70, 310, 0, 0.42, mat.sofa, eg);                               // Sofa lang, Blick nach Westen
-box(912, 935, 70, 310, 0.42, 0.84, mat.sofa, eg);
-box(850, 912, 290, 310, 0.42, 0.62, mat.sofa, eg);
-F(690, 850, 35, 125, 0, 0.42, mat.sofa, eg);                               // Ecke entlang der Nordwand
-box(690, 850, 35, 58, 0.42, 0.84, mat.sofa, eg);
-box(690, 708, 58, 125, 0.42, 0.62, mat.sofa, eg);
-cyl(960, 60, 14, 0, 0.32, km.pot, eg, true);                               // Pflanze in der Ecke
-{ const p = addMesh(new THREE.IcosahedronGeometry(0.35, 0), km.plant, eg); p.position.set(X(960), 0.7, Z(60)); }
+// Ecksofa ganz in der Ecke (Ost- und Nordwand). Niedrige Lehne (ca. 20 cm) nur an den Außenseiten
+// und an der Seite zum Ofen, sonst offen; darauf viele große blaue Kissen
+F(903, 988, 29, 269, 0, 0.42, mat.sofa, eg);                               // Sofa lang, Blick nach Westen
+F(743, 903, 29, 119, 0, 0.42, mat.sofa, eg);                               // Ecke entlang der Nordwand
+box(973, 988, 29, 269, 0.42, 0.62, mat.sofa, eg);                          // Lehne an der Ostwand
+box(743, 973, 29, 44, 0.42, 0.62, mat.sofa, eg);                           // Lehne an der Nordwand
+box(903, 973, 254, 269, 0.42, 0.62, mat.sofa, eg);                         // Lehne zum Ofen hin
+{
+  const blues = [M('#2f5d8c', { roughness: 0.9 }), M('#3b6ea3', { roughness: 0.9 }), M('#284d75', { roughness: 0.9 })];
+  const pillow = (x, y, ry, i) => {
+    const c = addMesh(new THREE.BoxGeometry(0.5, 0.48, 0.16), blues[i % 3], eg); c.position.set(X(x), 0.66, Z(y));
+    c.rotation.set(0, ry, 0); c.rotateX(-0.22); c.scale.set(1, 1, 1);
+  };
+  [55, 105, 155, 205].forEach((y, i) => pillow(962, y + 4 * (i % 2), -Math.PI / 2, i));        // an der Ostlehne, Blick nach Westen
+  [770, 822, 874, 926].forEach((x, i) => pillow(x + 3 * (i % 2), 54, 0, i + 1));             // an der Nordlehne, Blick nach Süden
+  pillow(925, 240, Math.PI, 2);                                                               // an der Ofenseite
+}
+cyl(712, 55, 14, 0, 0.32, km.pot, eg, true);                               // Pflanze neben dem Sofa
+{ const p = addMesh(new THREE.IcosahedronGeometry(0.35, 0), km.plant, eg); p.position.set(X(712), 0.7, Z(55)); }
 
 // Kamin (Fang durch beide Geschosse) mit Schwedenofen davor
 F(925, 988, 385, 440, 0, 2.62, mat.inner, eg);
 F(925, 988, 385, 440, 2.96, 5.49, mat.inner, groups.og);
 box(815, 925, 362, 462, 0, 0.015, km.stone, eg, { shadow: false });       // Funkenschutzplatte
 F(855, 905, 388, 437, 0.02, 1.08, km.stove, eg);                          // Ofenkorpus
-box(853, 855, 395, 430, 0.25, 0.75, km.fire, eg, { shadow: false });     // Sichtscheibe mit Feuer
+box(853, 855, 395, 430, 0.25, 0.75, M('#15171a', { roughness: 0.15, metalness: 0.4 }), eg, { shadow: false });   // Sichtscheibe, Ofen aus
 box(853, 907, 386, 439, 1.08, 1.12, km.stone, eg);                        // Speckstein-Deckplatte
 cyl(880, 412, 7.5, 1.12, 1.45, km.stove, eg);                             // Rauchrohr hoch
 { const r = cyl(902, 412, 7.5, 0, 0.45, km.stove, eg); r.rotation.z = Math.PI / 2; r.position.y = 1.45; }
-{ const glow = new THREE.PointLight('#ff8a3a', 1.2, 4, 2); glow.position.set(X(830), 0.5, Z(412)); eg.add(glow); }
 // WC, Technik
 F(80, 120, 35, 90, 0, 0.42, mat.white, groups.eg);
 F(40, 105, 650, 715, 0, 1.85, mat.white, groups.eg);                    // Wärmepumpe Unitower
