@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:55</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 17:05</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2572,27 +2572,30 @@ for (const y of [612, 682]) {                                                // 
   box(x0, x0 + 36, y0, y1, hb, ht, wh, eg);
   for (const y of [y0 + 72.3, y0 + 144.7]) box(x0 + 36, x0 + 36.4, y - 0.3, y + 0.3, hb + 0.01, ht - 0.01, gap, eg, { shadow: false });
 }
-box(679, 853, 95, 290, 0, 0.012, km.rug, eg, { shadow: false });          // Teppich
-F(710, 790, 140, 240, 0, 0.38, mat.wood, eg);                              // Couchtisch
-// Ecksofa ganz in der Ecke (Ost- und Nordwand). Niedrige Lehne (ca. 20 cm) nur an den Außenseiten
-// und an der Seite zum Ofen, sonst offen; darauf viele große blaue Kissen
-F(903, 988, 29, 269, 0, 0.42, mat.sofa, eg);                               // Sofa lang, Blick nach Westen
-F(743, 903, 29, 119, 0, 0.42, mat.sofa, eg);                               // Ecke entlang der Nordwand
-box(973, 988, 29, 269, 0.42, 0.62, mat.sofa, eg);                          // Lehne an der Ostwand
-box(743, 973, 29, 44, 0.42, 0.62, mat.sofa, eg);                           // Lehne an der Nordwand
-box(903, 973, 254, 269, 0.42, 0.62, mat.sofa, eg);                         // Lehne zum Ofen hin
+box(759, 933, 95, 290, 0, 0.012, M('#7a5a3e', { roughness: 1 }), eg, { shadow: false });   // Teppich braun, mit dem Tisch verschoben
+// Couchtisch: Holzfüße, Glasplatte, nah am Sofa
 {
-  const blues = [M('#2f5d8c', { roughness: 0.9 }), M('#3b6ea3', { roughness: 0.9 }), M('#284d75', { roughness: 0.9 })];
-  const pillow = (x, y, ry, i) => {
-    const c = addMesh(new THREE.BoxGeometry(0.5, 0.48, 0.16), blues[i % 3], eg); c.position.set(X(x), 0.66, Z(y));
-    c.rotation.set(0, ry, 0); c.rotateX(-0.22); c.scale.set(1, 1, 1);
-  };
-  [55, 105, 155, 205].forEach((y, i) => pillow(962, y + 4 * (i % 2), -Math.PI / 2, i));        // an der Ostlehne, Blick nach Westen
-  [770, 822, 874, 926].forEach((x, i) => pillow(x + 3 * (i % 2), 54, 0, i + 1));             // an der Nordlehne, Blick nach Süden
-  pillow(925, 240, Math.PI, 2);                                                               // an der Ofenseite
+  const x0 = 790, x1 = 870, y0 = 140, y1 = 240;
+  for (const x of [x0 + 2, x1 - 7]) for (const y of [y0 + 2, y1 - 7]) F(x, x + 5, y, y + 5, 0, 0.37, mat.wood, eg);
+  for (const [a, b, c, d] of [[x0 + 2, x1 - 2, y0 + 2, y0 + 7], [x0 + 2, x1 - 2, y1 - 7, y1 - 2], [x0 + 2, x0 + 7, y0 + 7, y1 - 7], [x1 - 7, x1 - 2, y0 + 7, y1 - 7]]) F(a, b, c, d, 0.33, 0.37, mat.wood, eg);   // Zarge
+  box(x0, x1, y0, y1, 0.37, 0.38, mat.glass, eg, { shadow: false }).renderOrder = 2;
 }
-cyl(712, 55, 14, 0, 0.32, km.pot, eg, true);                               // Pflanze neben dem Sofa
-{ const p = addMesh(new THREE.IcosahedronGeometry(0.35, 0), km.plant, eg); p.position.set(X(712), 0.7, Z(55)); }
+// Ecksofa (blau) ganz in der Ecke: langer Teil an der Ostwand, kurzer Teil zum Fernseher hin 1,50 m.
+// Niedrige Lehne (ca. 20 cm) nur an den Außenseiten und an der Seite zum Ofen; 4 große Kissen
+{
+  const sofa = M('#33557d', { roughness: 0.95 }), pil = [M('#4a74a6', { roughness: 0.9 }), M('#253f5f', { roughness: 0.9 })];
+  F(903, 988, 29, 269, 0, 0.42, sofa, eg);                                 // langer Teil, Blick nach Westen
+  F(838, 903, 29, 119, 0, 0.42, sofa, eg);                                 // kurzer Teil (gesamt 1,50 m)
+  box(973, 988, 29, 269, 0.42, 0.62, sofa, eg);                            // Lehne an der Ostwand
+  box(838, 973, 29, 44, 0.42, 0.62, sofa, eg);                             // Lehne an der Nordwand
+  box(903, 973, 254, 269, 0.42, 0.62, sofa, eg);                           // Lehne zum Ofen hin
+  const pillow = (x, y, ry, i) => {
+    const c = addMesh(new THREE.BoxGeometry(0.5, 0.48, 0.16), pil[i % 2], eg); c.position.set(X(x), 0.66, Z(y));
+    c.rotation.set(0, ry, 0); c.rotateX(-0.22);
+  };
+  [90, 180].forEach((y, i) => pillow(962, y, -Math.PI / 2, i));
+  [870, 930].forEach((x, i) => pillow(x, 54, 0, i + 1));
+}
 
 // Kamin (Fang durch beide Geschosse) mit Schwedenofen davor
 F(925, 988, 385, 440, 0, 2.62, mat.inner, eg);
