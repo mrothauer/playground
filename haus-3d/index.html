@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:25</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:40</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1308,20 +1308,52 @@ kiesBox(-9, 617, 766, 791, -0.65, STRIP - 0.03);
   // hohl, damit man in EG/OG offen hineinschauen kann: 4 cm Wände, Boden innen hell, Dach = Balkon (ausblendbar)
   const inner = M('#e4e2da', { roughness: 0.8 }), wl = 4, cH = 2.52;
   box(400, 1026, -330, -39, -0.07, -0.04, M('#b9b2a3', { roughness: 0.9 }), groups.site, { walk: true });
-  box(400, 400 + wl, -330, -39, -0.07, cH, green, groups.site, { collide: true });                     // Nord
-  box(400 + wl, 1026 - wl, -330, -330 + wl, -0.07, cH, green, groups.site, { collide: true });          // Ost
+  // Fenster: Nordwand im Osteck (gegenüber der Tür) und Ostwand vorne zur Tür hin, je ca. 0,9 × 1,0 m
+  const wN = [-318, -228], wE = [905, 995], ws = 1.0, wt = 2.0;
+  box(400, 400 + wl, -330, wN[0], -0.07, cH, green, groups.site, { collide: true });                   // Nord
+  box(400, 400 + wl, wN[1], -39, -0.07, cH, green, groups.site, { collide: true });
+  box(400, 400 + wl, wN[0], wN[1], -0.07, ws, green, groups.site, { collide: true });
+  box(400, 400 + wl, wN[0], wN[1], wt, cH, green, groups.site);
+  box(400 + wl, wE[0], -330, -330 + wl, -0.07, cH, green, groups.site, { collide: true });             // Ost
+  box(wE[1], 1026 - wl, -330, -330 + wl, -0.07, cH, green, groups.site, { collide: true });
+  box(wE[0], wE[1], -330, -330 + wl, -0.07, ws, green, groups.site, { collide: true });
+  box(wE[0], wE[1], -330, -330 + wl, wt, cH, green, groups.site);
+  {
+    const fw = M('#f1f1ec', { roughness: 0.5 }), f = 5;
+    // Nordfenster (Wand quer zu x)
+    box(399, 405, wN[0], wN[0] + f, ws, wt, fw, groups.site); box(399, 405, wN[1] - f, wN[1], ws, wt, fw, groups.site);
+    box(399, 405, wN[0], wN[1], ws, ws + 0.05, fw, groups.site); box(399, 405, wN[0], wN[1], wt - 0.05, wt, fw, groups.site);
+    box(401.5, 402.5, wN[0] + f, wN[1] - f, ws + 0.05, wt - 0.05, mat.glass, groups.site, { collide: true, shadow: false }).renderOrder = 2;
+    // Ostfenster (Wand quer zu y)
+    box(wE[0], wE[0] + f, -331, -325, ws, wt, fw, groups.site); box(wE[1] - f, wE[1], -331, -325, ws, wt, fw, groups.site);
+    box(wE[0], wE[1], -331, -325, ws, ws + 0.05, fw, groups.site); box(wE[0], wE[1], -331, -325, wt - 0.05, wt, fw, groups.site);
+    box(wE[0] + f, wE[1] - f, -328.5, -327.5, ws + 0.05, wt - 0.05, mat.glass, groups.site, { collide: true, shadow: false }).renderOrder = 2;
+  }
   box(400 + wl, 1026 - wl, -39 - wl, -39, -0.07, cH, green, groups.site, { collide: true });            // West (zum Haus)
   box(1026 - wl, 1026, -330, -230, -0.07, cH, green, groups.site, { collide: true });                    // Süd, mit Türöffnung
   box(1026 - wl, 1026, -138, -39, -0.07, cH, green, groups.site, { collide: true });
   box(1026 - wl, 1026, -230, -138, 2.0, cH, green, groups.site);
-  box(400 + wl, 400 + wl + 0.5, -330 + wl, -39 - wl, -0.04, cH - 0.02, inner, groups.site, { shadow: false });   // Innenverkleidung
+  box(400 + wl, 400 + wl + 0.5, wN[1], -39 - wl, -0.04, cH - 0.02, inner, groups.site, { shadow: false });   // Innenverkleidung
+  box(400 + wl, 400 + wl + 0.5, -330 + wl, wN[0], -0.04, cH - 0.02, inner, groups.site, { shadow: false });
+  box(400 + wl, 400 + wl + 0.5, wN[0], wN[1], -0.04, ws, inner, groups.site, { shadow: false }); box(400 + wl, 400 + wl + 0.5, wN[0], wN[1], wt, cH - 0.02, inner, groups.site, { shadow: false });
   box(1026 - wl - 0.5, 1026 - wl, -330 + wl, -230, -0.04, cH - 0.02, inner, groups.site, { shadow: false });
   box(1026 - wl - 0.5, 1026 - wl, -138, -39 - wl, -0.04, cH - 0.02, inner, groups.site, { shadow: false });
-  box(400 + wl, 1026 - wl, -330 + wl, -330 + wl + 0.5, -0.04, cH - 0.02, inner, groups.site, { shadow: false });
+  box(400 + wl, wE[0], -330 + wl, -330 + wl + 0.5, -0.04, cH - 0.02, inner, groups.site, { shadow: false });
+  box(wE[1], 1026 - wl, -330 + wl, -330 + wl + 0.5, -0.04, cH - 0.02, inner, groups.site, { shadow: false });
+  box(wE[0], wE[1], -330 + wl, -330 + wl + 0.5, -0.04, ws, inner, groups.site, { shadow: false }); box(wE[0], wE[1], -330 + wl, -330 + wl + 0.5, wt, cH - 0.02, inner, groups.site, { shadow: false });
   box(400 + wl, 1026 - wl, -39 - wl - 0.5, -39 - wl, -0.04, cH - 0.02, inner, groups.site, { shadow: false });
   // Sickenprofil an den sichtbaren Seiten
-  for (let x = 415; x < 1018; x += 28) box(x, x + 12, -333, -330, -0.02, 2.47, greenDark, groups.site, { shadow: false });
-  for (let y = -315; y < -50; y += 28) { box(1026, 1029, y, y + 12, -0.02, 2.47, greenDark, groups.site, { shadow: false }); box(397, 400, y, y + 12, -0.02, 2.47, greenDark, groups.site, { shadow: false }); }
+  // (im Bereich der Fenster unterbrochen)
+  const rib = (h0, h1, f) => [[-0.02, Math.min(2.47, h0)], [Math.max(-0.02, h1), 2.47]].forEach(([a, b]) => b > a && f(a, b));
+  for (let x = 415; x < 1018; x += 28) {
+    if (x + 12 > wE[0] - 3 && x < wE[1] + 3) rib(ws, wt, (a, b) => box(x, x + 12, -333, -330, a, b, greenDark, groups.site, { shadow: false }));
+    else box(x, x + 12, -333, -330, -0.02, 2.47, greenDark, groups.site, { shadow: false });
+  }
+  for (let y = -315; y < -50; y += 28) {
+    box(1026, 1029, y, y + 12, -0.02, 2.47, greenDark, groups.site, { shadow: false });
+    if (y + 12 > wN[0] - 3 && y < wN[1] + 3) rib(ws, wt, (a, b) => box(397, 400, y, y + 12, a, b, greenDark, groups.site, { shadow: false }));
+    else box(397, 400, y, y + 12, -0.02, 2.47, greenDark, groups.site, { shadow: false });
+  }
   // Betonblock vor der Tür, reicht bis zur Terrasse; der Steher des Vordachs steht genau an seiner Außenecke
   box(1026, 1176, -270, -9, -0.65, -0.12, M('#bdbab3', { roughness: 0.95 }), groups.site, { walk: true });
   box(1026, 1031, -230, -138, -0.02, 2.00, M('#f1f1ec', { roughness: 0.6 }), groups.site);   // Tür weiß
@@ -2357,8 +2389,8 @@ counter(498, 560, 560, 728);   // D
 F(404, 466, 396, 458, 0, 2.42, km.front, eg);                             // Kühl-/Gefrierkombination, Fichtenfront, ganz an der Wand, bündig mit der Windfangwand (x 466)
 box(405, 465, 458, 458.6, 1.205, 1.215, km.plinth, eg, { shadow: false });  // Fuge: oben Kühlschrank, unten Gefrierschrank, gleich hoch
 // Griffleisten waagrecht an der Öffnungsseite (Scharniere jetzt an der Windfangseite, x 466): unten an der Kühlschranktür, oben an der Gefriertür
-box(406, 440, 458, 460.5, 1.225, 1.245, km.steel, eg);
-box(406, 440, 458, 460.5, 1.175, 1.195, km.steel, eg);
+box(410, 444, 458, 460.5, 1.225, 1.245, km.steel, eg);
+box(410, 444, 458, 460.5, 1.175, 1.195, km.steel, eg);
 // Mikrowelle links neben dem Kühlschrank auf der Arbeitsplatte C
 box(352, 400, 408, 448, 0.91, 1.2, M('#2b2d30', { roughness: 0.4 }), eg);
 box(356, 386, 448, 448.6, 0.95, 1.16, M('#0e1114', { roughness: 0.1, metalness: 0.5 }), eg);
@@ -2410,12 +2442,14 @@ box(347, 404, 396, 430, 1.45, hkTop, km.front, eg);                       // Obe
   const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), -Z(y))));
   const geo = new THREE.ExtrudeGeometry(sh, { depth: hkTop - 1.45, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
   const m = addMesh(geo, km.front, eg); m.position.y = 1.45;
-  const L = Math.hypot(27, 32), hnd = addMesh(new THREE.BoxGeometry(L / 100 - 0.04, 0.02, 0.025), km.steel, eg);   // Griffleiste unten an der schrägen Tür
-  hnd.position.set(X(333.5) + 0.01 * 32 / L, 1.46, Z(446) + 0.01 * 27 / L); hnd.rotation.y = -Math.atan2(32, 27);
+  const L = Math.hypot(27, 32), hnd = addMesh(new THREE.BoxGeometry(L / 100 - 0.12, 0.02, 0.02), km.steel, eg);   // Griffleiste unten an der schrägen Tür, flach an der Front
+  hnd.position.set(X(333.5) + 0.01 * 32 / L, 1.46, Z(446) + 0.01 * 27 / L); hnd.rotation.y = Math.atan2(32, 27);
 }
 // Griffleisten waagrecht an der Unterkante der Hängeschränke (wie am Kühlschrank)
-box(320, 322, 463, 589, 1.45, 1.47, km.steel, eg); box(320, 322, 591, 669, 1.75, 1.77, km.steel, eg);
-box(348, 403, 430, 432, 1.45, 1.47, km.steel, eg);
+// je Tür, 6 cm vom seitlichen Rand
+for (const [a, b] of [[468, 520], [532, 584]]) box(320, 322, a, b, 1.45, 1.47, km.steel, eg);
+box(320, 322, 596, 664, 1.75, 1.77, km.steel, eg);
+for (const [a, b] of [[353, 369.5], [381.5, 398]]) box(a, b, 430, 432, 1.45, 1.47, km.steel, eg);
 // Fugen zwischen den Hängeschrank-Türen (unten sichtbar)
 for (const y of [526, 590]) box(319.6, 320.2, y - 0.3, y + 0.3, 1.45, hkTop, km.plinth, eg, { shadow: false });
 box(375.2, 375.8, 429.6, 430.2, 1.45, hkTop, km.plinth, eg, { shadow: false });
