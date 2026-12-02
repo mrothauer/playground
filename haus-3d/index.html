@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 01.12.2026, 15:00</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:25</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2354,10 +2354,11 @@ counter(285, 347, 400, 728);   // A
 counter(347, 498, 666, 728);   // B
 counter(347, 404, 400, 462);   // C, endet am Kühlschrank
 counter(498, 560, 560, 728);   // D
-F(404, 466, 396, 458, 0, 2.18, km.front, eg);                             // Kühl-/Gefrierkombination, Fichtenfront, ganz an der Wand, bündig mit der Windfangwand (x 466)
-box(405, 465, 458, 458.6, 1.085, 1.095, km.plinth, eg, { shadow: false });  // Fuge: oben Kühlschrank, unten Gefrierschrank, gleich hoch
-box(455, 458, 458, 461, 1.2, 1.7, km.steel, eg);                          // Griff oben
-box(455, 458, 458, 461, 0.55, 0.98, km.steel, eg);                        // Griff unten
+F(404, 466, 396, 458, 0, 2.42, km.front, eg);                             // Kühl-/Gefrierkombination, Fichtenfront, ganz an der Wand, bündig mit der Windfangwand (x 466)
+box(405, 465, 458, 458.6, 1.205, 1.215, km.plinth, eg, { shadow: false });  // Fuge: oben Kühlschrank, unten Gefrierschrank, gleich hoch
+// Griffleisten waagrecht an der Öffnungsseite (Scharniere jetzt an der Windfangseite, x 466): unten an der Kühlschranktür, oben an der Gefriertür
+box(406, 440, 458, 460.5, 1.225, 1.245, km.steel, eg);
+box(406, 440, 458, 460.5, 1.175, 1.195, km.steel, eg);
 // Mikrowelle links neben dem Kühlschrank auf der Arbeitsplatte C
 box(352, 400, 408, 448, 0.91, 1.2, M('#2b2d30', { roughness: 0.4 }), eg);
 box(356, 386, 448, 448.6, 0.95, 1.16, M('#0e1114', { roughness: 0.1, metalness: 0.5 }), eg);
@@ -2409,9 +2410,12 @@ box(347, 404, 396, 430, 1.45, hkTop, km.front, eg);                       // Obe
   const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), -Z(y))));
   const geo = new THREE.ExtrudeGeometry(sh, { depth: hkTop - 1.45, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
   const m = addMesh(geo, km.front, eg); m.position.y = 1.45;
-  const hnd = addMesh(new THREE.BoxGeometry(0.012, 0.14, 0.015), km.steel, eg);           // Griff an der schrägen Tür
-  hnd.position.set(X(343) + 0.006, 1.55, Z(436) + 0.006); hnd.rotation.y = -Math.atan2(32, 27);
+  const L = Math.hypot(27, 32), hnd = addMesh(new THREE.BoxGeometry(L / 100 - 0.04, 0.02, 0.025), km.steel, eg);   // Griffleiste unten an der schrägen Tür
+  hnd.position.set(X(333.5) + 0.01 * 32 / L, 1.46, Z(446) + 0.01 * 27 / L); hnd.rotation.y = -Math.atan2(32, 27);
 }
+// Griffleisten waagrecht an der Unterkante der Hängeschränke (wie am Kühlschrank)
+box(320, 322, 463, 589, 1.45, 1.47, km.steel, eg); box(320, 322, 591, 669, 1.75, 1.77, km.steel, eg);
+box(348, 403, 430, 432, 1.45, 1.47, km.steel, eg);
 // Fugen zwischen den Hängeschrank-Türen (unten sichtbar)
 for (const y of [526, 590]) box(319.6, 320.2, y - 0.3, y + 0.3, 1.45, hkTop, km.plinth, eg, { shadow: false });
 box(375.2, 375.8, 429.6, 430.2, 1.45, hkTop, km.plinth, eg, { shadow: false });
