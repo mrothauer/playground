@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:40</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 16:45</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1309,7 +1309,7 @@ kiesBox(-9, 617, 766, 791, -0.65, STRIP - 0.03);
   const inner = M('#e4e2da', { roughness: 0.8 }), wl = 4, cH = 2.52;
   box(400, 1026, -330, -39, -0.07, -0.04, M('#b9b2a3', { roughness: 0.9 }), groups.site, { walk: true });
   // Fenster: Nordwand im Osteck (gegenüber der Tür) und Ostwand vorne zur Tür hin, je ca. 0,9 × 1,0 m
-  const wN = [-318, -228], wE = [905, 995], ws = 1.0, wt = 2.0;
+  const wN = [-318, -228], wE = [705, 795], ws = 1.0, wt = 2.0;
   box(400, 400 + wl, -330, wN[0], -0.07, cH, green, groups.site, { collide: true });                   // Nord
   box(400, 400 + wl, wN[1], -39, -0.07, cH, green, groups.site, { collide: true });
   box(400, 400 + wl, wN[0], wN[1], -0.07, ws, green, groups.site, { collide: true });
