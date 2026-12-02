@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 17:10</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 21:15</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -193,6 +193,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* ---------- Koordinaten ----------
    Plan-Koordinaten in cm: x von der Westkante (Rohbau-Außenkante) nach Osten 0…1017,
@@ -207,6 +213,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;   // filmischer Kontrast, Lichter brennen nicht aus
+renderer.toneMappingExposure = 0.95;
 stage.appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer();
@@ -229,9 +237,10 @@ controls.enableZoom = false;                      // eigenes Zoomen (siehe unten
 controls.maxDistance = 95;
 
 // Licht
-scene.add(new THREE.HemisphereLight('#ffffff', '#a39f8e', 1.5));
-scene.add(new THREE.AmbientLight('#ffffff', 0.35));
-const sun = new THREE.DirectionalLight('#fff3df', 2.0);
+// Umgebungslicht aus einer weichen Studio-Umgebung: gibt Glanz und Tiefe auf allen Materialien
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose(); }
+scene.add(new THREE.HemisphereLight('#dfeaf5', '#8f8a78', 0.55));
+const sun = new THREE.DirectionalLight('#fff0d8', 2.4);
 // Schattenbereich deckt das ganze Grundstück samt Zäunen ab (vorher nur ±18 m ums Haus)
 sun.target.position.set(6, 0, 4);
 sun.position.set(6 + 14, 22, 4 + 10);
@@ -2335,7 +2344,16 @@ railing(332, 430, 244, 249, 2.96, 3.92, groups.og);                             
 }
 
 /* ---------- Möbel (vereinfacht, nach Polierplan) ---------- */
-const F = (x0, x1, y0, y1, h0, h1, m, g) => box(x0, x1, y0, y1, h0, h1, m, g, { collide: true });
+// Möbel: Kästen mit leicht gerundeten Kanten (r je nach Größe, max. 1,5 cm) – wirkt deutlich weniger nach Bauklotz
+const rbox = (x0, x1, y0, y1, h0, h1, m, g, r = 0.015, opts = { collide: true }) => {
+  const w = Math.abs(x1 - x0) / 100, d = Math.abs(y1 - y0) / 100, h = h1 - h0;
+  if (w <= 0 || d <= 0 || h <= 0) return null;
+  const rr = Math.min(r, w / 2 - 0.001, d / 2 - 0.001, h / 2 - 0.001);
+  if (rr < 0.003) return box(x0, x1, y0, y1, h0, h1, m, g, opts);
+  const o = addMesh(new RoundedBoxGeometry(w, h, d, r > 0.03 ? 4 : 2, rr), m, g, opts);
+  o.position.set(X((x0 + x1) / 2), (h0 + h1) / 2, Z((y0 + y1) / 2)); return o;
+};
+const F = (x0, x1, y0, y1, h0, h1, m, g) => rbox(x0, x1, y0, y1, h0, h1, m, g);
 const eg = groups.eg;
 // Fichte, ca. 25 Jahre alt und nachgedunkelt: honigbraune Fronten mit feiner Maserung
 const spruceTex = (() => {
@@ -2345,6 +2363,14 @@ const spruceTex = (() => {
   for (let i = 0; i < 5; i++) { k.fillStyle = 'rgba(255,220,170,0.08)'; k.fillRect((i * 29 + 7) % 128, 0, 10, 256); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
+// Stoff: feines Webmuster als Textur (für Sofa, Kissen)
+const fabricTex = col => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d');
+  k.fillStyle = col; k.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 64; i += 2) { k.fillStyle = 'rgba(255,255,255,0.05)'; k.fillRect(i, 0, 1, 64); k.fillStyle = 'rgba(0,0,0,0.07)'; k.fillRect(0, i, 64, 1); }
+  let r = 3; for (let i = 0; i < 300; i++) { r = (r * 16807) % 2147483647; k.fillStyle = `rgba(0,0,0,${0.05 + (r % 7) / 100})`; k.fillRect(r % 64, (r >> 6) % 64, 1, 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
+};
 // Arbeitsplatte: dunkles Braun mit verwischten, gesprenkelten schwarz-roten Bereichen
 const topTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256; const k = c.getContext('2d');
@@ -2583,14 +2609,15 @@ box(759, 933, 95, 290, 0, 0.012, M('#7a5a3e', { roughness: 1 }), eg, { shadow: f
 // Ecksofa (blau) ganz in der Ecke: langer Teil an der Ostwand, kurzer Teil zum Fernseher hin 1,50 m.
 // Niedrige Lehne (ca. 20 cm) nur an den Außenseiten und an der Seite zum Ofen; 4 große Kissen
 {
-  const sofa = M('#33557d', { roughness: 0.95 }), pil = [sofa, sofa];                // Kissen im selben Blau
-  F(903, 988, 29, 269, 0, 0.42, sofa, eg);                                 // langer Teil, Blick nach Westen
-  F(838, 903, 29, 119, 0, 0.42, sofa, eg);                                 // kurzer Teil (gesamt 1,50 m)
-  box(973, 988, 29, 269, 0.42, 0.62, sofa, eg);                            // Lehne an der Ostwand
-  box(838, 973, 29, 44, 0.42, 0.62, sofa, eg);                             // Lehne an der Nordwand
-  box(903, 973, 254, 269, 0.42, 0.62, sofa, eg);                           // Lehne zum Ofen hin
+  const sofa = M('#ffffff', { map: fabricTex('#33557d'), roughness: 1 }), pil = [sofa, sofa];                // Kissen im selben Blau
+  const soft = (x0, x1, y0, y1, h0, h1) => rbox(x0, x1, y0, y1, h0, h1, sofa, eg, 0.06);
+  soft(903, 988, 29, 269, 0.06, 0.42); soft(838, 903, 29, 119, 0.06, 0.42);     // Sitzpolster (Teil an Teil)
+  box(906, 985, 32, 266, 0, 0.06, km.plinth, eg); box(841, 903, 32, 116, 0, 0.06, km.plinth, eg);   // Sockel
+  soft(970, 988, 29, 269, 0.36, 0.62);                                     // Lehne an der Ostwand
+  soft(838, 988, 29, 47, 0.36, 0.62);                                      // Lehne an der Nordwand
+  soft(903, 988, 251, 269, 0.36, 0.62);                                    // Lehne zum Ofen hin
   const pillow = (x, y, ry, i) => {
-    const c = addMesh(new THREE.BoxGeometry(0.5, 0.48, 0.16), pil[i % 2], eg); c.position.set(X(x), 0.66, Z(y));
+    const c = addMesh(new RoundedBoxGeometry(0.5, 0.48, 0.16, 4, 0.07), pil[i % 2], eg); c.position.set(X(x), 0.66, Z(y));
     c.rotation.set(0, ry, 0); c.rotateX(-0.22);
   };
   [90, 180].forEach((y, i) => pillow(962, y, -Math.PI / 2, i));
@@ -3637,9 +3664,21 @@ function roomName() {
 }
 let lastRoom = '';
 // Größe
+/* Nachbearbeitung: Ambient Occlusion (weiche Kontaktschatten in Ecken, unter Möbeln, an Fugen).
+   Auf langsamen Geräten schaltet sie sich nach ein paar Sekunden selbst ab. */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 2, 2);
+gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1, thickness: 1.5, scale: 1.1, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+gtao.blendIntensity = 0.85;
+composer.addPass(gtao);
+composer.addPass(new OutputPass());
+const perf = { n: 0, t: 0, done: false };
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -3662,6 +3701,9 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   if (walking) stopWalk();
   setView('aussen'); homeView();
 });
+
+// Umgebungs-Map nur dezent: Glanzlichter und Tiefe ja, aber keine ausgewaschenen Farben
+scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if ('envMapIntensity' in m) m.envMapIntensity = 0.35; }); });
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -3700,7 +3742,11 @@ renderer.setAnimationLoop(() => {
     controls.update();
   }
   updateDoors(dt);
-  renderer.render(scene, camera);
+  if (!perf.done) {                                  // Leistung messen: zu langsam → ohne AO weiter
+    perf.n++; perf.t += clock.getElapsedTime() - (perf.last ?? clock.getElapsedTime()); perf.last = clock.getElapsedTime();
+    if (perf.n === 90) { perf.done = true; if (perf.t / 89 > 1 / 28) { gtao.enabled = false; renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); resize(); } }
+  }
+  composer.render();
   labelRenderer.render(scene, camera);
 });
 
