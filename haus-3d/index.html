@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 22:05</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 22:35</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1482,6 +1482,17 @@ box(400, 1026, -330, -9, 2.90, 2.945, M('#5e4a35'), balconyG, { walk: true, shad
   const larch = [M('#9e988e', { roughness: 0.9 }), M('#938d83', { roughness: 0.9 }), M('#a8a297', { roughness: 0.9 })];   // vergraut
   let k = 0;
   for (let x = 401; x < 1025; x += 14.5) box(x, Math.min(x + 13.5, 1025), -329, -10, 2.945, 2.96, larch[k++ % 3], balconyG, { shadow: false });
+// Holzbank auf dem Balkon: Lehne an der Hauswand, 0,5 m neben der Balkontür (x 881), Blick nach Norden (Plan −y)
+{
+  const bw = M('#958f85', { roughness: 0.9 }), x0 = 671, x1 = 831, yb = -11, base = 2.96, seat = base + 0.45, g = balconyG;
+  for (let i = 0; i < 6; i++) rbox(x0, x1, yb - 9 - i * 9, yb - 4 - i * 9, seat - 0.05, seat, bw, g, 0.006, {});
+  for (const x of [x0 + 8, x1 - 13]) {
+    rbox(x, x + 5, yb - 54, yb - 46, base, seat - 0.05, bw, g, 0.006);
+    rbox(x, x + 5, yb - 7, yb, base, base + 0.8, bw, g, 0.006);
+    rbox(x, x + 5, yb - 54, yb, seat - 0.12, seat - 0.05, bw, g, 0.006, {});
+  }
+  rbox(x0, x1, yb - 9.4, yb - 7, base + 0.61, base + 0.78, bw, g, 0.006, {});
+}
 }
 // Holzgeländer mit Bambus-Sichtschutz
 const bambooTex = (() => {
@@ -1595,8 +1606,8 @@ const terrH = (x, y) => tTop - 0.015 * Math.max(0, Math.max(x - 1026, y - 766)) 
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   addMesh(g, concrete, groups.site, { walk: true });
 }
-/* Zwei Holzbänke auf der Terrasse (vergraut wie die Bank an der Westseite), beide mit Blick in den Garten (Plan +x):
-   eine an der Hauswand 0,5 m nördlich der Terrassentür, eine im offenen Teil 0,5 m vor der Stufe zum Garten. */
+/* Holzbank auf der Terrasse (vergraut wie die Bank an der Westseite) mit Blick in den Garten (Plan +x),
+   im offenen Teil 0,5 m vor der Stufe zum Garten. */
 function terraceBench(xb, y0, y1) {                                        // xb: Hinterkante (Lehne), Sitz Richtung +x
   const bw = M('#958f85', { roughness: 0.9 }), base = terrH(xb + 25, (y0 + y1) / 2), seat = base + 0.45;
   for (let i = 0; i < 6; i++) rbox(xb + 4 + i * 9, xb + 9 + i * 9, y0, y1, seat - 0.05, seat, bw, groups.site, 0.006, {});   // Sitzlatten
@@ -1607,7 +1618,6 @@ function terraceBench(xb, y0, y1) {                                        // xb
   }
   rbox(xb + 7, xb + 9.4, y0, y1, base + 0.61, base + 0.78, bw, groups.site, 0.006, {});           // Lehnenbrett
 }
-terraceBench(1033, 242, 402);                                              // an der Hauswand, 50 cm neben der Terrassentür
 terraceBench(1272, 464, 624);                                              // in der offenen Lücke zum Garten, Vorderkante 50 cm vor der Stufe (x 1376)
 
 // Holzstufe am Übergang vom schmalen zum breiten Teil (auf halber Höhe)
