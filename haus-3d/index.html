@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 21:15</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 21:45</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -199,6 +199,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 
 /* ---------- Koordinaten ----------
    Plan-Koordinaten in cm: x von der Westkante (Rohbau-Außenkante) nach Osten 0…1017,
@@ -298,6 +299,74 @@ function roofTileTexture() {
 
 // Materialien
 const M =(color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+/* sculpt(): weiche, organische Körper (Tiere, Menschen) aus Grundformen, die nahtlos ineinander übergehen.
+   Formen: { e:[x,y,z], r:[rx,ry,rz], q?:Quaternion } Ellipsoid · { a:[..], b:[..], r0, r1 } Kapsel mit Verjüngung.
+   col: THREE.Color oder Funktion (Punkt) → Color. Die Oberfläche wird per Marching Cubes aus dem
+   Abstandsfeld (glatt vereinigt mit Radius k) erzeugt und bekommt Vertex-Farben. */
+function sculpt(prims, { res = 80, k = 0.02, material, pad = 0.03 } = {}) {
+  const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9), t = new THREE.Vector3();
+  const grow = (c, r) => { lo.min(t.set(c[0] - r, c[1] - r, c[2] - r)); hi.max(t.set(c[0] + r, c[1] + r, c[2] + r)); };
+  const P = prims.map(p => {
+    const col = typeof p.col === 'function' ? p.col : (() => { const c = p.col; return () => c; })();
+    if (p.e) { grow(p.e, Math.max(...p.r)); return { t: 0, c: new THREE.Vector3(...p.e), r: p.r, inv: p.q ? p.q.clone().invert() : null, col, k: p.k ?? k }; }
+    grow(p.a, Math.max(p.r0, p.r1)); grow(p.b, Math.max(p.r0, p.r1));
+    const A = new THREE.Vector3(...p.a), B = new THREE.Vector3(...p.b), ba = B.clone().sub(A);
+    return { t: 1, A, ba, bb: ba.dot(ba), r0: p.r0, r1: p.r1, col, k: p.k ?? k };
+  });
+  lo.subScalar(pad); hi.addScalar(pad);
+  const ctr = lo.clone().add(hi).multiplyScalar(0.5), half = Math.max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z) / 2;
+  const mc = new MarchingCubes(res, material, false, true, 120000);
+  mc.isolation = 1;
+  const n = res, h2 = n / 2, perVox = h2 / half, q = new THREE.Vector3(), w = new THREE.Vector3();
+  const dist = (o, p) => {
+    if (o.t === 0) {
+      q.copy(p).sub(o.c); if (o.inv) q.applyQuaternion(o.inv);
+      const k0 = Math.hypot(q.x / o.r[0], q.y / o.r[1], q.z / o.r[2]), k1 = Math.hypot(q.x / (o.r[0] * o.r[0]), q.y / (o.r[1] * o.r[1]), q.z / (o.r[2] * o.r[2]));
+      return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(...o.r);
+    }
+    q.copy(p).sub(o.A); const hh = Math.max(0, Math.min(1, q.dot(o.ba) / o.bb));
+    return w.copy(o.ba).multiplyScalar(hh).sub(q).length() - (o.r0 + (o.r1 - o.r0) * hh);
+  };
+  const d = new Float32Array(P.length), p = new THREE.Vector3(), cc = new THREE.Color();
+  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    p.set(ctr.x + (x - h2) / perVox, ctr.y + (y - h2) / perVox, ctr.z + (z - h2) / perVox);
+    let u = 1e9, dmin = 1e9;
+    for (let i = 0; i < P.length; i++) {
+      const di = d[i] = dist(P[i], p); dmin = Math.min(dmin, di);
+      const kk = P[i].k, hk = Math.max(kk - Math.abs(u - di), 0) / kk; u = Math.min(u, di) - hk * hk * kk * 0.25;
+    }
+    const idx = n * n * z + n * y + x;
+    mc.field[idx] = 1 - u * perVox;
+    if (Math.abs(u) * perVox < 2.5) {                                        // Farbe nur nahe der Oberfläche
+      let sr = 0, sg = 0, sb = 0, sw = 0;
+      for (let i = 0; i < P.length; i++) if (d[i] - dmin < 0.012) {
+        const wt = Math.exp(-(d[i] - dmin) / 0.0025), c = P[i].col(p);
+        sr += c.r * wt; sg += c.g * wt; sb += c.b * wt; sw += wt;
+      }
+      mc.palette[idx * 3] = sr / sw; mc.palette[idx * 3 + 1] = sg / sw; mc.palette[idx * 3 + 2] = sb / sw;
+    }
+  }
+  mc.update();
+  const cnt = mc.count, pos = mc.positionArray.slice(0, cnt * 3), nor = mc.normalArray.slice(0, cnt * 3), col = mc.colorArray.slice(0, cnt * 3);
+  for (let i = 0; i < cnt; i++) { pos[3 * i] = pos[3 * i] * half + ctr.x; pos[3 * i + 1] = pos[3 * i + 1] * half + ctr.y; pos[3 * i + 2] = pos[3 * i + 2] * half + ctr.z; }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.normalizeNormals();
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  const m = new THREE.Mesh(geo, material); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+// Farbe aus einer Canvas-Textur an (u, v) lesen (Wiederholung wie RepeatWrapping)
+const texSampler = (() => {
+  const cache = new WeakMap();
+  return (tex, u, v, out = new THREE.Color()) => {
+    let img = cache.get(tex);
+    if (!img) { const c = tex.image; img = { w: c.width, h: c.height, d: c.getContext('2d').getImageData(0, 0, c.width, c.height).data }; cache.set(tex, img); }
+    const x = ((Math.floor(u * img.w) % img.w) + img.w) % img.w, y = ((Math.floor((1 - v) * img.h) % img.h) + img.h) % img.h, i = (y * img.w + x) * 4;
+    return out.setRGB(img.d[i] / 255, img.d[i + 1] / 255, img.d[i + 2] / 255, THREE.SRGBColorSpace);
+  };
+})();
 const mat = {
   facade: M('#e7e1cd'), inner: M('#f3f0e8'), plinth: M('#6e5543'),
   floorWood: M('#c4a074'), tile: M('#c9cdd0'), slab: M('#e9e6df'),
@@ -351,15 +420,12 @@ function box(x0, x1, y0, y1, h0, h1, material, group, opts) {
 /* Wand mit Öffnungen.
    axis 'x': Wand läuft entlang x (from..to), Dicke über y (t0..t1). axis 'z': umgekehrt.
    openings: {a,b} entlang der Wand (cm), {s,t} Höhe (m), kind 'win' | 'door'. */
-// Wildeiche für Innentüren und Türstöcke: warmes Mittelbraun, lebhafte Maserung mit Ästen
+// Wildeiche für Innentüren und Türstöcke: warmes Mittelbraun, lebhafte Maserung (ohne Äste)
 const wildOak = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 512; const k = c.getContext('2d');
   k.fillStyle = '#b3895d'; k.fillRect(0, 0, 128, 512);
   let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 70; i++) { k.fillStyle = rnd() < 0.5 ? 'rgba(110,72,38,0.22)' : 'rgba(215,180,130,0.18)'; k.fillRect(rnd() * 128, 0, 1 + rnd() * 3, 512); }
-  for (let i = 0; i < 6; i++) { const x = rnd() * 128, y = rnd() * 512, rr = 3 + rnd() * 5;
-    const g = k.createRadialGradient(x, y, 0, x, y, rr * 2.5); g.addColorStop(0, 'rgba(70,42,20,0.85)'); g.addColorStop(0.35, 'rgba(95,60,30,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    k.fillStyle = g; k.beginPath(); k.ellipse(x, y, rr * 2, rr * 3.5, 0, 0, Math.PI * 2); k.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return M('#ffffff', { map: t, roughness: 0.6 });
 })();
 function wall(axis, t0, t1, from, to, h0, h1, openings, material, group, collide = true, fittings = true) {
@@ -1087,6 +1153,7 @@ heatPump(0, hpOld);
     };
     // Schwanz als Rohr entlang einer Kurve, zur Spitze dünner, runde Spitze
     const tail = (pts, r0, r1) => {
+      cat.userData.tail = { pts, r0, r1 };
       const curve = new THREE.CatmullRomCurve3(pts.map(p => V(...p)));
       const S = 48, R = 12, geo = new THREE.TubeGeometry(curve, S, 1, R, false), pos = geo.attributes.position;
       const c = new THREE.Vector3(), v = new THREE.Vector3();
@@ -1154,16 +1221,35 @@ heatPump(0, hpOld);
       head(0.205, 0.185, 0, 0.0);
       tail([[-0.2, 0.06, 0], [-0.24, 0.03, -0.06], [-0.16, 0.02, -0.12], [-0.03, 0.018, -0.13], [0.07, 0.018, -0.1]], 0.02, 0.011);   // seitlich am Körper
     }
-    // Fell durchgehend mustern: seitliche Projektion im Katzen-Koordinatensystem, damit Streifen und Flecken
-    // ohne Nähte über Rumpf, Beine und Hals laufen (der Kopf behält seine eigene Zeichnung)
-    const v3 = new THREE.Vector3();
-    cat.children.forEach(k => {
-      if (!k.isMesh || k.material !== fur) return;
-      k.updateMatrix();
-      const g = k.geometry.clone(), p = g.attributes.position, uv = new Float32Array(p.count * 2);
-      for (let i = 0; i < p.count; i++) { v3.fromBufferAttribute(p, i).applyMatrix4(k.matrix); uv[2 * i] = v3.x * 1.8 + 0.3; uv[2 * i + 1] = v3.y * 2; }
-      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); k.geometry = g;
+    // Rumpf, Beine, Kopf und Schwanz zu EINER weichen Oberfläche verschmelzen (statt zusammengesteckter Kugeln).
+    // Fellzeichnung wird aus der Textur übernommen (seitliche Projektion wie zuvor), Augen/Ohren/Nase bleiben eigene Teile.
+    cat.updateMatrixWorld(true);
+    const prims = [], drop = [], P0 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), S0 = new THREE.Vector3();
+    const lightC = new THREE.Color(lightCol), cTmp = new THREE.Color();
+    const furCol = tex => pnt => texSampler(tex, pnt.x * 1.8 + 0.3, pnt.y * 2, cTmp).lerp(furBase, tailTex === furTex ? 0 : 0.3);   // Tigerzeichnung etwas weicher (Glückskatze bleibt kräftig)
+    const furBase = (() => { const c = new THREE.Color(0, 0, 0), t = new THREE.Color(); let n = 0;   // mittlere Fellfarbe
+      for (let u = 0; u < 1; u += 0.05) for (let v = 0; v < 1; v += 0.1) { c.add(texSampler(furTex, u, v, t)); n++; } return c.multiplyScalar(1 / n); })();
+    cat.traverse(k => {
+      if (!k.isMesh || ![fur, furTail, light].includes(k.material)) return;
+      const tp = k.geometry.type, col = k.material === light ? lightC : furCol(k.material === furTail ? furTex : furTex);
+      k.matrixWorld.decompose(P0, Q0, S0);
+      if (tp === 'SphereGeometry') { prims.push({ e: P0.toArray(), r: S0.toArray(), q: Q0.clone(), col }); drop.push(k); }
+      else if (tp === 'CylinderGeometry') {
+        const gp = k.geometry.parameters, dir = new THREE.Vector3(0, 1, 0).applyQuaternion(Q0).multiplyScalar(gp.height / 2);
+        prims.push({ a: P0.clone().sub(dir).toArray(), b: P0.clone().add(dir).toArray(), r0: gp.radiusBottom, r1: gp.radiusTop, col }); drop.push(k);
+      } else if (tp === 'TubeGeometry') drop.push(k);
     });
+    if (cat.userData.tail) {                                                       // Schwanz als Kette verjüngter Kapseln, geringelt
+      const { pts, r0, r1 } = cat.userData.tail, curve = new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v))), N = 14;
+      for (let i = 0; i < N; i++) {
+        const a = curve.getPointAt(i / N), b = curve.getPointAt((i + 1) / N), ra = r0 + (r1 - r0) * Math.pow(i / N, 1.3), rb = r0 + (r1 - r0) * Math.pow((i + 1) / N, 1.3);
+        prims.push({ a: a.toArray(), b: b.toArray(), r0: ra, r1: rb, k: 0.006, col: () => texSampler(tailTex, 0.5, (i + 0.5) / N * 1.6, cTmp) });
+      }
+    }
+    drop.forEach(k => k.parent.remove(k));
+    const body = sculpt(prims, { res: 84, k: 0.014, pad: 0.02,
+      material: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.95, sheen: 0.6, sheenRoughness: 0.7, sheenColor: new THREE.Color('#fff4e6') }) });
+    cat.add(body);
     groups.site.add(cat);
     return cat;
   };
@@ -1173,47 +1259,54 @@ heatPump(0, hpOld);
   // Blick in den Garten, die linke Hand streichelt dem Kater den Kopf
   {
     const g = new THREE.Group();
-    const skin = M('#f1cfb4', { roughness: 0.7 }), jeans = M('#46628a', { roughness: 0.85 }), pulli = M('#d9c7a5', { roughness: 0.95 });
-    const hair = M('#6b4a2e', { roughness: 0.8 }), haube = M('#f4f2ee', { roughness: 0.95 }), shoe = M('#e6e6e3', { roughness: 0.6 }), dark = M('#2a211b');
-    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-    const limb = (a, b, r, mat, r2 = r) => {                                    // Kapsel von a nach b
-      const L = a.distanceTo(b), m = addMesh(new THREE.CylinderGeometry(r2, r, L, 14), mat, g);
-      m.position.copy(a).add(b).multiplyScalar(0.5);
-      m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize());
-      for (const [p, rr] of [[a, r], [b, r2]]) { const s = addMesh(new THREE.SphereGeometry(rr, 14, 10), mat, g); s.position.copy(p); }
-    };
-    const ball = (p, r, mat, sx = 1, sy = 1, sz = 1) => { const m = addMesh(new THREE.SphereGeometry(r, 20, 14), mat, g); m.position.copy(p); m.scale.set(sx, sy, sz); return m; };
-    // Beine (Jeans): Oberschenkel nach vorn, Unterschenkel hängen, Schuhe
+    // Körper als eine weiche Oberfläche (sculpt): Kleidung und Haut gehen ohne Nähte ineinander über
+    const C = h => new THREE.Color(h);
+    const skinC = C('#efcbb0'), jeansC = C('#46628a'), pulliC = C('#d9c7a5'), hairC = C('#6b4a2e'), shoeC = C('#e8e8e4');
+    const prims = [];
+    const E = (c, r, col, k) => prims.push({ e: c, r, col, k });
+    const K = (a, b, r0, r1, col, k) => prims.push({ a, b, r0, r1, col, k });
     for (const sx of [-1, 1]) {
-      const hip = V3(0.07 * sx, 0.07, 0.02), knee = V3(0.075 * sx, 0.065, 0.36), ank = V3(0.08 * sx, -0.36, 0.39);
-      limb(hip, knee, 0.068, jeans, 0.058); limb(knee, ank, 0.052, jeans, 0.045);
-      ball(V3(0.08 * sx, -0.405, 0.44), 0.05, shoe, 0.9, 0.55, 1.9);
+      K([0.07 * sx, 0.07, 0.02], [0.075 * sx, 0.065, 0.36], 0.068, 0.054, jeansC);          // Oberschenkel
+      K([0.075 * sx, 0.065, 0.36], [0.08 * sx, -0.36, 0.39], 0.05, 0.04, jeansC);           // Unterschenkel
+      E([0.08 * sx, -0.405, 0.44], [0.045, 0.034, 0.095], shoeC, 0.01);                      // Schuh
     }
-    // Rumpf (Pulli), Hals, Kopf
-    ball(V3(0, 0.1, 0.0), 0.13, jeans, 1.15, 0.6, 0.95);                       // Becken
-    {                                                                          // Oberkörper aus einem Guss (gedrehtes Profil): Taille, Brust, runde Schultern
-      const prof = [[0.0, 0.1], [0.1, 0.1], [0.108, 0.18], [0.104, 0.27], [0.112, 0.35], [0.118, 0.4], [0.108, 0.44], [0.075, 0.47], [0.04, 0.485], [0.0, 0.49]]
-        .map(([r, y]) => new THREE.Vector2(r, y));
-      const t = addMesh(new THREE.LatheGeometry(prof, 28), pulli, g); t.scale.set(1.25, 1, 0.78); t.position.z = -0.02;
+    E([0, 0.1, 0], [0.15, 0.08, 0.115], jeansC);                                            // Becken
+    E([0, 0.21, -0.025], [0.12, 0.13, 0.078], pulliC);                                       // Taille
+    E([0, 0.34, -0.03], [0.125, 0.12, 0.072], pulliC);                                       // Brust
+    K([-0.115, 0.425, -0.02], [0.115, 0.425, -0.02], 0.052, 0.052, pulliC);                 // Schultern
+    K([0, 0.46, -0.02], [0, 0.545, -0.01], 0.036, 0.034, skinC, 0.012);                     // Hals
+    E([0, 0.628, 0], [0.082, 0.096, 0.088], skinC, 0.012);                                  // Kopf
+    E([0, 0.582, 0.028], [0.058, 0.048, 0.058], skinC, 0.02);                               // Kinn/Wangen
+    E([0, 0.607, 0.088], [0.01, 0.017, 0.014], skinC, 0.008);                               // Nase
+    for (const sx of [-1, 1]) E([0.084 * sx, 0.615, 0], [0.012, 0.022, 0.016], skinC, 0.006);   // Ohren
+    E([0, 0.64, -0.032], [0.09, 0.098, 0.082], hairC, 0.012);                               // Haare am Hinterkopf
+    K([0, 0.58, -0.07], [0, 0.4, -0.1], 0.068, 0.072, hairC, 0.02);                         // lang über den Rücken
+    for (const sx of [-1, 1]) K([0.078 * sx, 0.63, 0.0], [0.088 * sx, 0.48, -0.025], 0.026, 0.032, hairC, 0.012);
+    // Arme (Pulliärmel): rechts Hand im Schoß, links zum Kater
+    K([-0.13, 0.425, -0.02], [-0.175, 0.22, 0.02], 0.041, 0.036, pulliC);
+    K([-0.175, 0.22, 0.02], [-0.088, 0.155, 0.2], 0.035, 0.031, pulliC);
+    E([-0.072, 0.145, 0.233], [0.03, 0.018, 0.042], skinC, 0.01);
+    K([0.13, 0.425, -0.02], [0.25, 0.25, 0.03], 0.041, 0.036, pulliC);
+    K([0.25, 0.25, 0.03], [0.355, 0.175, 0.08], 0.035, 0.031, pulliC);
+    E([0.39, 0.16, 0.09], [0.042, 0.018, 0.03], skinC, 0.01);
+    g.add(sculpt(prims, { res: 96, k: 0.018, pad: 0.02, material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }) }));
+    // Gesicht: Augen (weiß, braune Iris, Lichtpunkt), Brauen, Mund
+    const dark = M('#3a2a1f', { roughness: 0.4 }), white = M('#f7f4ef', { roughness: 0.3 }), lip = M('#c48a80', { roughness: 0.6 });
+    const ball = (p, r, mat, sx = 1, sy = 1, sz = 1) => { const m = addMesh(new THREE.SphereGeometry(r, 18, 12), mat, g); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
+    for (const sx of [-1, 1]) {
+      ball([0.031 * sx, 0.632, 0.072], 0.012, white, 1, 0.8, 0.7);
+      ball([0.031 * sx, 0.632, 0.08], 0.0075, dark);
+      ball([0.029 * sx, 0.635, 0.086], 0.0018, new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+      const br = ball([0.032 * sx, 0.655, 0.078], 0.012, M('#5a3d27'), 1.4, 0.25, 0.5); br.rotation.z = -sx * 0.12;
     }
-    limb(V3(0, 0.47, -0.02), V3(0, 0.54, -0.01), 0.038, skin);
-    ball(V3(0, 0.625, 0.0), 0.092, skin, 0.95, 1.05, 1.0);                     // Kopf
-    for (const sx of [-1, 1]) { ball(V3(0.032 * sx, 0.63, 0.084), 0.011, dark); ball(V3(0.09 * sx, 0.615, 0.0), 0.02, skin, 0.6, 1, 1); }
-    ball(V3(0, 0.6, 0.092), 0.012, skin);                                      // Nase
-    // Haare: hinten lang bis über die Schultern, seitlich unter der Haube
-    ball(V3(0, 0.625, -0.035), 0.098, hair, 1.0, 1.0, 0.92);                // Hinterkopf (nicht unters Kinn)
-    limb(V3(0, 0.58, -0.06), V3(0, 0.42, -0.1), 0.07, hair, 0.075);
-    for (const sx of [-1, 1]) limb(V3(0.075 * sx, 0.62, 0.01), V3(0.085 * sx, 0.5, -0.02), 0.03, hair, 0.035);
-    // weiße Strickhaube mit Umschlag
-    ball(V3(0, 0.655, -0.005), 0.1, haube, 1.0, 0.9, 1.0).geometry = new THREE.SphereGeometry(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
-    const brim = addMesh(new THREE.CylinderGeometry(0.1, 0.098, 0.04, 22), haube, g); brim.position.set(0, 0.66, -0.005); brim.rotation.x = -0.12;
-    // Arme (Pullärmel): rechts Hand im Schoß, links zum Kater (Plan +x = welt +X = ihre linke Seite)
-    limb(V3(-0.13, 0.425, -0.02), V3(-0.175, 0.22, 0.02), 0.042, pulli, 0.038);
-    limb(V3(-0.18, 0.22, 0.02), V3(-0.08, 0.15, 0.2), 0.038, pulli, 0.034);
-    ball(V3(-0.07, 0.14, 0.235), 0.032, skin, 1, 0.7, 1.2);
-    limb(V3(0.13, 0.425, -0.02), V3(0.25, 0.25, 0.03), 0.042, pulli, 0.038);
-    limb(V3(0.25, 0.25, 0.03), V3(0.36, 0.17, 0.08), 0.038, pulli, 0.034);
-    ball(V3(0.395, 0.155, 0.09), 0.032, skin, 1.2, 0.7, 1);
+    ball([0, 0.575, 0.083], 0.014, lip, 1.2, 0.32, 0.45);
+    // weiße Strickhaube mit Umschlag (Rippenstruktur als Textur)
+    const knit = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const k = c.getContext('2d');
+      k.fillStyle = '#f4f2ee'; k.fillRect(0, 0, 64, 16); for (let x = 0; x < 64; x += 4) { k.fillStyle = 'rgba(0,0,0,0.08)'; k.fillRect(x, 0, 1.5, 16); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
+    const haube = M('#ffffff', { map: knit, roughness: 1 });
+    { const cap = addMesh(new THREE.SphereGeometry(0.094, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), haube, g); cap.position.set(0, 0.672, -0.012); cap.scale.set(1.02, 1.05, 1.04); }
+    { const brim = addMesh(new THREE.TorusGeometry(0.092, 0.016, 12, 36), haube, g); brim.rotation.x = Math.PI / 2 - 0.14; brim.position.set(0, 0.684, -0.01); brim.scale.set(1.03, 1.05, 1.2); }
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     g.scale.setScalar(0.88);                                                    // etwas kleiner (Beine baumeln knapp über dem Boden)
     g.position.set(X(58), STRIP + 0.45, Z(803));
@@ -3177,8 +3270,9 @@ function makeCar({ L, W, H, wb, fo, color, kombi, plate, grille }) {
   /* Karosserie als glatte, gerundete Flächen: Querschnitte (Superellipsen) entlang der Länge, Seitenlinie
      über Splines; Glashaus darauf, Dach und Säulen in Wagenfarbe, Räder mit gerundeten Reifen. */
   const g = new THREE.Group(); g.userData.toggle = true;
-  const paint = M(color, { roughness: 0.28, metalness: 0.55 });
-  const glass = M('#1b232b', { roughness: 0.08, metalness: 0.75 });
+  // Metallic-Lack mit Klarlack-Schicht, getöntes Glas: spiegeln die Umgebung (envMap voll)
+  const paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.06 }); paint.userData.fullEnv = true;
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#0f151b', roughness: 0.04, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.02 }); glass.userData.fullEnv = true;
   const black = M('#151618', { roughness: 0.75 });
   const chrome = M('#c9ced3', { roughness: 0.25, metalness: 0.9 });
   const xf = L / 2, xr = -L / 2, hood = kombi ? 1.12 : 1.0, hw = W / 2 - 0.035;
@@ -3703,7 +3797,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
 });
 
 // Umgebungs-Map nur dezent: Glanzlichter und Tiefe ja, aber keine ausgewaschenen Farben
-scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if ('envMapIntensity' in m) m.envMapIntensity = 0.35; }); });
+scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if ('envMapIntensity' in m) m.envMapIntensity = m.userData.fullEnv ? 1.1 : 0.35; }); });
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
