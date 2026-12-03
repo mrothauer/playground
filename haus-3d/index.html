@@ -61,6 +61,11 @@
   .jumps { display: flex; flex-wrap: wrap; gap: 6px; }
   .jumps .btn { background: var(--chip); padding: 8px 10px; font-size: 12.5px; }
   .seg.seg4 { grid-template-columns: repeat(6, 1fr); }
+  .seg.seg-sofa { grid-template-columns: repeat(4, 1fr); }
+  .swatches { display: flex; gap: 8px; margin: 8px 0 6px; flex-wrap: wrap; }
+  .swatches button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fg); }
+  #sofaInfo b { color: var(--fg); font-weight: 600; }
   .toggles .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
   #cpInfo b { color: var(--fg); font-weight: 600; }
   .collapse { justify-self: end; margin-top: -6px; }
@@ -121,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 03.12.2026, 12:35</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 03.12.2026, 12:01</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -135,6 +140,15 @@
       <button class="btn" id="tRooms" aria-pressed="false" title="Flächen und Maße, in EG offen / OG offen">Raum-Infos</button>
       <button class="btn" id="doorView">Aus der Haustür</button>
     </div>
+    <div class="eyebrow" style="margin-top:12px">Couch</div>
+    <div class="seg seg-sofa" role="group" aria-label="Couch">
+      <button data-sofa="0" aria-pressed="true">Aktuell</button>
+      <button data-sofa="1" aria-pressed="false">KIVIK</button>
+      <button data-sofa="2" aria-pressed="false">VIMLE</button>
+      <button data-sofa="3" aria-pressed="false">Morgan</button>
+    </div>
+    <div class="swatches" id="sofaCols" role="group" aria-label="Bezug"></div>
+    <p id="sofaInfo"></p>
   </div>
   <p id="orbitHelp">Ziehen zum Drehen, Rad oder zwei Finger zum Zoomen, rechte Maustaste zum Verschieben. Maße aus dem Polierplan, Maßstab 1:50.</p>
   <div id="carportUi">
@@ -2750,25 +2764,49 @@ box(759, 933, 95, 290, 0, 0.012, M('#7a5a3e', { roughness: 1 }), eg, { shadow: f
   for (const [a, b, c, d] of [[x0, x1, y0, y0 + f], [x0, x1, y1 - f, y1], [x0, x0 + f, y0 + f, y1 - f], [x1 - f, x1, y0 + f, y1 - f]]) F(a, b, c, d, 0.34, 0.38, mat.wood, eg);   // Rahmen
   box(x0 + f, x1 - f, y0 + f, y1 - f, 0.365, 0.375, M('#f3f3f0', { roughness: 0.15, metalness: 0.05 }), eg);   // weißes Glas in der Mitte
 }
-/* Ecksofa IKEA HOLMSUND (Eckbettsofa) in Dunkelblau, ganz in der Ecke: Sofa 230 cm entlang der Ostwand (90 cm tief),
-   Récamiere 151 × 68 cm entlang der Nordwand. Kastenförmiger Rahmen 66 cm hoch (ca. 22 cm über der Sitzfläche) an den
-   Außenseiten und als Armlehne zum Ofen hin, Sitzhöhe 44 cm, Paspel an den Kanten, kleine dunkle Füße, 4 lose Rückenkissen. */
+/* ---------- Couch: aktuelles Sofa + 3 Vorschläge zum Umschalten ----------
+   Alle stehen in der Nordost-Ecke: Langseite an der Ostwand (Innenkante x 988), Récamiere bzw. kurzer Schenkel an der Nordwand (y 29).
+   Farben nur aus den Bezügen, die der Händler für das Modell tatsächlich anbietet. */
+const sofaTexCache = {};
+const sofaMat = M('#ffffff', { map: fabricTex('#263852'), roughness: 1 });
+function setSofaColor(c) {
+  if (c.leather) { sofaMat.map = null; sofaMat.color.set(c.hex); sofaMat.roughness = 0.45; }
+  else { sofaMat.map = sofaTexCache[c.hex] ||= fabricTex(c.hex); sofaMat.color.set('#ffffff'); sofaMat.roughness = 1; }
+  sofaMat.needsUpdate = true;
+}
+const SOFAS = [
+  { name: 'HOLMSUND', shop: 'IKEA', kind: 'Eckbettsofa (Bestand)', dims: '230 × 151 cm, Sitzhöhe 44 cm',
+    colors: [{ n: 'dunkelblau', hex: '#263852' }] },
+  { name: 'KIVIK', shop: 'IKEA', kind: '4er-Sofa mit Récamiere', dims: '318 × 163 cm, H 83, Sitzhöhe 45, Sitztiefe 60 cm',
+    colors: [{ n: 'Tresund anthrazit', hex: '#3a3b3e', p: '€ 999' }, { n: 'Tallmyra blau', hex: '#2e4566' }, { n: 'Kelinge grau-türkis', hex: '#3d5a5b' }, { n: 'Grann/Bomstad schwarz (Leder)', hex: '#1c1c1d', leather: true, p: '€ 1.649' }],
+    from: '€ 999', spec: { len: 318, dep: 95, chD: 163, chW: 93, arm: 24, armH: 0.64, backT: 22, backH: 0.70, cushH: 0.83, seat: 0.45, leg: 0.03, seats: 3, legCol: '#141414' } },
+  { name: 'VIMLE', shop: 'IKEA', kind: '4er-Sofa mit Récamiere', dims: 'ca. 322 × 164 cm, H 83, Sitzhöhe 48, Sitztiefe 55 cm',
+    colors: [{ n: 'Hillared dunkelblau', hex: '#24324d', p: '€ 1.099' }, { n: 'Hillared anthrazit', hex: '#3b3d41' }, { n: 'Djuparp dunkelgrau', hex: '#4a4c50' }, { n: 'Saxemara schwarzblau', hex: '#1e2637' }],
+    from: '€ 1.099', spec: { len: 322, dep: 98, chD: 164, chW: 97, arm: 15, armH: 0.65, backT: 18, backH: 0.68, cushH: 0.83, seat: 0.48, leg: 0.06, seats: 3, legCol: '#2a1d14' } },
+  { name: 'Morgan', shop: 'mömax', kind: 'Ecksofa, Velours', dims: '262 × 184 cm, H 67–87, Sitzhöhe 43, Sitztiefe 61 cm',
+    colors: [{ n: 'Graphit', hex: '#45474c', p: '€ 999' }, { n: 'Anthrazit', hex: '#323438' }],
+    from: '€ 999', spec: { corner: true, len: 262, dep: 92, chD: 184, arm: 16, armH: 0.60, backT: 18, backH: 0.67, cushH: 0.80, seat: 0.43, leg: 0.12, seats: 2, legCol: '#111111', metal: true } },
+];
+const sofaGroups = SOFAS.map(() => { const g = new THREE.Group(); g.userData.toggle = true; g.visible = false; eg.add(g); return g; });
+
+/* Bestand: IKEA HOLMSUND (Eckbettsofa) in Dunkelblau: Sofa 230 cm entlang der Ostwand (90 cm tief),
+   Récamiere 151 × 68 cm entlang der Nordwand, Kastenrahmen 66 cm hoch, Sitzhöhe 44 cm, Paspel, 4 lose Rückenkissen. */
 {
-  const sofa = M('#ffffff', { map: fabricTex('#263852'), roughness: 1 }), pip = M('#1b283c', { roughness: 0.9 });
+  const eg = sofaGroups[0];
+  const sofa = sofaMat, pip = M('#1b283c', { roughness: 0.9 });
   const sx0 = 898, sx1 = 988, sy0 = 29, sy1 = 259, rx0 = 837, ry1 = 97, fr = 16, top = 0.66, seat = 0.44;
   const frame = (x0, x1, y0, y1, h1) => { rbox(x0, x1, y0, y1, 0.05, h1, sofa, eg, 0.03); };
-  frame(sx0, sx1, sy0, sy1, 0.36); frame(rx0, sx0 + 1, sy0, ry1, 0.36);           // Unterbau Sofa + Récamiere
-  frame(sx1 - fr, sx1, sy0, sy1, top);                                            // Rücken an der Ostwand
-  frame(rx0, sx1, sy0, sy0 + fr, top);                                            // Rücken entlang der Nordwand
-  frame(sx0, sx1, sy1 - fr, sy1, top);                                            // Armlehne zum Ofen
-  const pipe = (x0, x1, y0, y1, h) => box(x0, x1, y0, y1, h - 0.008, h + 0.004, pip, eg, { shadow: false });   // Paspel oben
+  frame(sx0, sx1, sy0, sy1, 0.36); frame(rx0, sx0 + 1, sy0, ry1, 0.36);
+  frame(sx1 - fr, sx1, sy0, sy1, top);
+  frame(rx0, sx1, sy0, sy0 + fr, top);
+  frame(sx0, sx1, sy1 - fr, sy1, top);
+  const pipe = (x0, x1, y0, y1, h) => box(x0, x1, y0, y1, h - 0.008, h + 0.004, pip, eg, { shadow: false });
   pipe(sx1 - fr + 1, sx1 - 1, sy0 + 1, sy1 - 1, top); pipe(rx0 + 1, sx1 - 1, sy0 + 1, sy0 + fr - 1, top); pipe(sx0 + 1, sx1 - 1, sy1 - fr + 1, sy1 - 1, top);
-  rbox(sx0 + 1, sx1 - fr, ry1, sy1 - fr, 0.36, seat, sofa, eg, 0.045);                  // Sitzpolster Sofa
-  rbox(rx0 + 1, sx1 - fr, sy0 + fr, ry1 + 0.5, 0.36, seat, sofa, eg, 0.045);            // Liegefläche Récamiere (mit Stauraum)
-  box(rx0 + 1, sx1 - fr, ry1, ry1 + 0.6, 0.37, seat - 0.01, pip, eg, { shadow: false });   // Fuge Récamiere / Sofa
+  rbox(sx0 + 1, sx1 - fr, ry1, sy1 - fr, 0.36, seat, sofa, eg, 0.045);
+  rbox(rx0 + 1, sx1 - fr, sy0 + fr, ry1 + 0.5, 0.36, seat, sofa, eg, 0.045);
+  box(rx0 + 1, sx1 - fr, ry1, ry1 + 0.6, 0.37, seat - 0.01, pip, eg, { shadow: false });
   for (const [x, y] of [[sx0 + 4, sy1 - 8], [sx1 - 8, sy1 - 8], [sx1 - 8, sy0 + 4], [rx0 + 4, sy0 + 4], [rx0 + 4, ry1 - 8], [sx0 + 4, ry1 + 4]])
-    box(x, x + 4, y, y + 4, 0, 0.05, M('#1a1a1a', { roughness: 0.6 }), eg);           // Füße
-  // lose Rückenkissen, angelehnt
+    box(x, x + 4, y, y + 4, 0, 0.05, M('#1a1a1a', { roughness: 0.6 }), eg);
   const pillow = (x, y, ry, w) => {
     const c = addMesh(new RoundedBoxGeometry(w, 0.46, 0.17, 4, 0.07), sofa, eg); c.position.set(X(x), seat + 0.21, Z(y));
     c.rotation.set(0, ry, 0); c.rotateX(-0.25);
@@ -2776,6 +2814,56 @@ box(759, 933, 95, 290, 0, 0.012, M('#7a5a3e', { roughness: 1 }), eg, { shadow: f
   [137, 205].forEach(y => pillow(sx1 - fr - 10, y, -Math.PI / 2, 0.66));
   [880, 940].forEach(x => pillow(x, sy0 + fr + 10, 0, 0.6));
 }
+
+/* Vorschläge: gemeinsamer Aufbau aus Unterbau, Rücken, Armlehnen, losen Sitz- und Rückenkissen, Füßen */
+function buildSofa(g, s) {
+  const E = 988, N = 29, S = N + s.len, W = E - s.dep, cT = 0.13;            // cT: Sitzkissendicke
+  const base = s.seat - cT, legM = s.metal ? M(s.legCol, { roughness: 0.35, metalness: 0.8 }) : M(s.legCol, { roughness: 0.6 });
+  const R = (x0, x1, y0, y1, h0, h1, r = 0.035) => rbox(x0, x1, y0, y1, h0, h1, sofaMat, g, r);
+  const seam = (x0, x1, y0, y1) => box(x0, x1, y0, y1, base + 0.01, s.seat - 0.012, M('#0c0c0e', { roughness: 1 }), g, { shadow: false });
+  const backCush = (x0, x1, y0, y1) => R(x0, x1, y0, y1, base + 0.02, s.cushH, 0.06);
+  const feet = pts => pts.forEach(([x, y]) => s.metal
+    ? (box(x - 2, x + 2, y - 2, y + 2, 0, s.leg, legM, g), box(x - 4, x + 4, y - 4, y + 4, s.leg - 0.01, s.leg, legM, g))
+    : box(x - 3, x + 3, y - 3, y + 3, 0, s.leg + 0.01, legM, g));
+  // Rücken entlang der Ostwand über die ganze Länge
+  R(E - s.backT, E, N, S, s.leg, s.backH);
+  // Armlehne Süd (zum Ofen)
+  R(W, E - s.backT + 1, S - s.arm, S, s.leg, s.armH);
+  // Sitzbereich entlang der Ostwand
+  const sx0 = W, sx1 = E - s.backT;
+  if (!s.corner) {
+    const cx0 = E - s.chD, cy1 = N + s.chW;                                   // Récamiere an der Nordwand
+    R(sx0, sx1, cy1, S - s.arm, s.leg, base);                                  // Unterbau Sofa
+    R(cx0, sx1, N, cy1, s.leg, base);                                          // Unterbau Récamiere
+    R(cx0, sx1, N, N + s.arm * 0.7, s.leg, s.armH - 0.02);                     // Armlehne/Wange an der Nordwand
+    R(cx0 + 1, sx1 - 0.5, N + s.arm * 0.7, cy1, base, s.seat, 0.05);           // Liegekissen Récamiere
+    const n = s.seats, step = (S - s.arm - cy1) / n;
+    for (let i = 0; i < n; i++) {
+      const a = cy1 + i * step, b = a + step;
+      R(sx0 + 1, sx1 - 0.5, a + 0.4, b - 0.4, base, s.seat, 0.05);               // Sitzkissen
+      backCush(sx1 - 20, sx1 + 2, a + 1, b - 1);                                 // Rückenkissen
+    }
+    backCush(sx1 - 20, sx1 + 2, N + s.arm * 0.7 + 1, cy1 - 1);
+    feet([[W + 5, S - 5], [E - 5, S - 5], [E - 5, N + 5], [cx0 + 5, N + 5], [cx0 + 5, cy1 - 5], [W + 5, cy1 + 5]]);
+  } else {
+    const nx0 = E - s.chD, ny1 = N + s.dep, by1 = N + s.backT;                 // kurzer Schenkel an der Nordwand
+    R(nx0, E - s.backT + 1, N, by1, s.leg, s.backH);                            // Rücken Nordwand
+    R(nx0, nx0 + s.arm, by1 - 1, ny1, s.leg, s.armH);                           // Armlehne West
+    R(sx0, sx1, by1, S - s.arm, s.leg, base);                                   // Unterbau Langseite
+    R(nx0 + s.arm, sx0 + 1, by1, ny1, s.leg, base);                             // Unterbau kurze Seite
+    // Sitzkissen: Eckelement + 2 an der Langseite + 1 an der kurzen Seite
+    R(sx0 + 0.5, sx1 - 0.5, by1 + 0.5, ny1, base, s.seat, 0.05);
+    const step = (S - s.arm - ny1) / s.seats;
+    for (let i = 0; i < s.seats; i++) R(sx0 + 0.5, sx1 - 0.5, ny1 + i * step + 0.4, ny1 + (i + 1) * step - 0.4, base, s.seat, 0.05);
+    R(nx0 + s.arm + 0.4, sx0 - 0.4, by1 + 0.5, ny1 - 0.5, base, s.seat, 0.05);
+    for (let i = 0; i < s.seats; i++) backCush(sx1 - 20, sx1 + 2, ny1 + i * step + 1, ny1 + (i + 1) * step - 1);
+    backCush(sx1 - 20, sx1 + 2, by1 + 1, ny1 - 1);
+    backCush(nx0 + s.arm + 1, sx0 - 1, by1 - 2, by1 + 18);
+    backCush(sx0 + 1, sx1 - 21, by1 - 2, by1 + 18);
+    feet([[W + 6, S - 6], [E - 6, S - 6], [E - 6, N + 6], [nx0 + 6, N + 6], [nx0 + 6, ny1 - 6], [W + 6, ny1 + 6]]);
+  }
+}
+SOFAS.forEach((s, i) => { if (s.spec) buildSofa(sofaGroups[i], s.spec); });
 
 // Kamin (Fang durch beide Geschosse) mit Schwedenofen davor
 F(925, 988, 385, 440, 0, 2.62, mat.inner, eg);
@@ -3643,6 +3731,26 @@ const cpTexts = [
   '<b>Wie Var. 3, Westseite bis ans Haus zu:</b> Eine gerade Wand quer zum Haus (hinter dem Technikfenster) läuft direkt bis an die Westwand der Werkstatt – keine Innenecke. Darin die Holztür, 1,5 m neben der Stiege, zum Betonweg Richtung Wärmepumpe und Garten. Nach Osten offen. Statt des schrägen Gangdachs ein Glasdach in der Hausflucht: an der Hauswand, auf der neuen Wand und an der Carport-Pfette aufgehängt, ohne Stütze, Rinne an der Hausecke. Darunter Beton wie im Carport. Neue Holzstiege: Podest 1,1 × 1,5 m knapp unter der Schwelle, rundum drei gleichmäßige Stufen, von allen Seiten begehbar. Glasdach ohne Sprossen.',
   '<b>Wie Var. 1a, mit Eingangshof:</b> Flachdach in der Hausflucht, 9,2 × 7,5 m, länger zur Straße hin. Vor den Autos eine Holzwand mit Holztür zwischen den Stellplätzen und einem Glasband oben – aus der Haustür sieht man Holz und Licht statt der Autos (ein offener Durchlass läge genau in der Blickachse der Haustür). Dahinter ein Hof mit Glasdach und der neuen Holzstiege (Podest, rundum drei Stufen). Werkstatt ca. 4,3 × 7,6 m jetzt im Osten, bündig mit der Holzwand, Ostwand in einer Flucht mit dem Schwemmholzzaun (Türchen zwischen Zaun und Werkstatt, ein zweites im westlichen Zaun am Carport); Tür in den Hof, Fenster zur Straße und zum Stellplatz (3 Räder, Mäher, Werkbank, Regal). Das Glasdach reicht nur bis zum WC-Fenster, östlich davon ist der Hof offen. Das ganze Carport sitzt 30 cm näher am Haus als zuerst und ist 1,75 m nach Westen gerückt: Westwand bündig mit der Hauskante. Westseite bis ans Haus geschlossen, Holztür auf dem Betonweg zur Wärmepumpe und in den Garten. Einfahrt ohne Steher (Stahlträger von der Werkstatt bis zur Westwand), Westecke zur Straße abgeschrägt (0,9 m), Dachkante ca. 2,4 m von der Grenze zu 1004/4. Die Wärmepumpe bleibt, wo sie ist (im Hof neben der Gartentür). Dach entwässert über eine Rinne an der Westwand direkt ins bestehende Fallrohr an der Hausecke.',
 ];
+
+// Couch umschalten: Modell + Bezug, Info mit Händler, Maßen und Preis
+let sofaIdx = 0; const sofaCol = SOFAS.map(() => 0);
+function showSofa(i) {
+  sofaIdx = i; sofaGroups.forEach((g, k) => g.visible = k === i);
+  const s = SOFAS[i], c = s.colors[sofaCol[i]];
+  setSofaColor(c);
+  document.querySelectorAll('[data-sofa]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sofa === i)));
+  const box = document.getElementById('sofaCols'); box.innerHTML = '';
+  s.colors.forEach((cc, k) => {
+    const b = document.createElement('button'); b.style.background = cc.hex; b.title = cc.n; b.setAttribute('aria-label', cc.n);
+    b.setAttribute('aria-pressed', String(k === sofaCol[i]));
+    b.onclick = () => { sofaCol[i] = k; showSofa(i); }; box.appendChild(b);
+  });
+  const price = c.p ? `<b>${c.p}</b>` : s.from ? `ab ${s.from} (Preis je nach Bezug)` : 'vorhanden';
+  document.getElementById('sofaInfo').innerHTML = `<b>${s.shop} ${s.name}</b> ${s.kind}<br>Bezug: ${c.n}<br>${s.dims}<br>Preis: ${price}`;
+  refreshActive();
+}
+document.querySelectorAll('[data-sofa]').forEach(b => b.addEventListener('click', () => showSofa(+b.dataset.sofa)));
+showSofa(0);
 const cpBtns = document.querySelectorAll('[data-cp]');
 function showCarport(v) {
   setCarport(v);
