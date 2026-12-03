@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 03.12.2026, 12:05</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 03.12.2026, 12:35</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -165,7 +165,7 @@
       <button class="btn" data-jump="terrasse">Terrasse</button>
       <button class="btn" data-jump="carport">Carport</button>
     </div>
-    <p class="help" style="margin-top:10px"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> oder Pfeiltasten gehen, Maus ziehen schaut um, <kbd>Shift</kbd> schneller. Am Handy: links Joystick, rechts wischen.</p>
+    <p class="help" style="margin-top:10px"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> oder Pfeiltasten gehen, Maus ziehen schaut um, <kbd>Shift</kbd> schneller. Mausrad zoomt. Am Handy: links Joystick, rechts wischen, mit zwei Fingern zoomen.</p>
   </div>
 </section>
 
@@ -2166,15 +2166,15 @@ box(29, 268, 396, 728, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: fals
   const tex = (w, h, draw, rx, ry) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; };
   const oakT = tex(380, 400, k => {                                        // 10 Dielen à 19 cm × 2 m, Stöße versetzt
-    const cols = ['#c9a36e', '#c29a64', '#cfab78', '#bd955f', '#c6a06a'];
+    const cols = ['#a87d4d', '#9e7446', '#ad8353', '#966d42', '#a47a4b'];          // Eiche geölt, etwas dunkler
     for (let i = 0; i < 10; i++) {
       const off = (i * 137) % 400;
       for (const y0 of [off - 400, off]) { k.fillStyle = cols[(i + (y0 < 0 ? 2 : 0)) % 5]; k.fillRect(i * 38, y0, 38, 400); }
       k.fillStyle = 'rgba(90,60,30,0.35)'; k.fillRect(i * 38, 0, 1, 400); k.fillRect(i * 38, off, 38, 1);
-      for (let g = 0; g < 6; g++) { k.fillStyle = 'rgba(120,80,40,0.12)'; k.fillRect(i * 38 + 4 + g * 6, 0, 1, 400); }
+      for (let g = 0; g < 14; g++) { k.fillStyle = g % 2 ? 'rgba(70,45,20,0.16)' : 'rgba(255,230,190,0.06)'; k.fillRect(i * 38 + 2 + g * 2.6, 0, 1, 400); }   // gebürstete Struktur
     }
   }, 1.9, 2.0);
-  planeFloor([[466, 250], [574, 250], [574, 29], [988, 29], [988, 728], [285, 728], [285, 396], [466, 396]], 0.002, M('#ffffff', { map: oakT, roughness: 0.55 }));
+  planeFloor([[466, 250], [574, 250], [574, 29], [988, 29], [988, 728], [285, 728], [285, 396], [466, 396]], 0.002, M('#ffffff', { map: oakT, roughness: 0.7 }));
   const tileT = tex(256, 256, k => {                                       // 2 × 2 Fliesen à 60 cm, dunkel, schmale Fuge
     k.fillStyle = '#2b2927'; k.fillRect(0, 0, 256, 256);
     [[0, 0, '#45423f'], [128, 0, '#403d3a'], [0, 128, '#3e3b38'], [128, 128, '#474440']].forEach(([x, y, c]) => { k.fillStyle = c; k.fillRect(x + 1, y + 1, 126, 126); });
@@ -2475,13 +2475,15 @@ railing(332, 430, 244, 249, 2.96, 3.92, groups.og);                             
 const F = (x0, x1, y0, y1, h0, h1, m, g) => rbox(x0, x1, y0, y1, h0, h1, m, g);
 const eg = groups.eg;
 // Fichte, ca. 25 Jahre alt und nachgedunkelt: honigbraune Fronten mit feiner Maserung
-const spruceTex = (() => {
+const spruceTexOf = base => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256; const k = c.getContext('2d');
-  k.fillStyle = '#c58c4e'; k.fillRect(0, 0, 128, 256);
+  k.fillStyle = base; k.fillRect(0, 0, 128, 256);
   for (let i = 0; i < 46; i++) { const x = (i * 37) % 128, w = 1 + (i % 3); k.fillStyle = i % 4 ? 'rgba(140,82,34,0.18)' : 'rgba(110,60,22,0.3)'; k.fillRect(x, 0, w, 256); }
   for (let i = 0; i < 5; i++) { k.fillStyle = 'rgba(255,220,170,0.08)'; k.fillRect((i * 29 + 7) % 128, 0, 10, 256); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-})();
+};
+const spruceTex = spruceTexOf('#c58c4e');                                  // Küche: 25 Jahre nachgedunkelt
+const spruceLight = M('#ffffff', { map: spruceTexOf('#dcb07a'), roughness: 0.6 });   // Sichttramdecke: Fichte, ca. 8 Jahre nachgedunkelt
 // Stoff: feines Webmuster als Textur (für Sofa, Kissen)
 const fabricTex = col => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d');
@@ -2600,13 +2602,13 @@ for (const y of [526, 590]) box(319.6, 320.2, y - 0.3, y + 0.3, 1.45, hkTop, km.
 box(375.2, 375.8, 429.6, 430.2, 1.45, hkTop, km.plinth, eg, { shadow: false });
 // Unterzug (I-Träger) im Wohnzimmer, mit Fichte verkleidet, ca. 30 × 30 cm, mittig zwischen Windfang-Türstock und Kühlschrank;
 // darauf liegen quer die Tramen der Sichttramdecke
-box(443, 988, 354, 384, 2.14, 2.44, km.front, groups.eg);
+box(443, 988, 354, 384, 2.14, 2.44, spruceLight, groups.eg);
 /* Sichttramdecke im großen Wohnraum (Küche/Wohnen/Essen): Fichtentramen 20 × 15 cm quer zum Unterzug (entlang Plan-y),
    Achsabstand ca. 70 cm; darüber eine Holzschalung (Bretter quer zu den Tramen). */
 {
   const scT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const k = c.getContext('2d');
-    k.fillStyle = '#c99a62'; k.fillRect(0, 0, 64, 256);
-    for (let i = 0; i < 2; i++) { k.fillStyle = ['#c49560', '#cfa56e'][i]; k.fillRect(0, i * 128, 64, 128); k.fillStyle = 'rgba(80,50,25,0.45)'; k.fillRect(0, i * 128, 64, 2); }
+    k.fillStyle = '#e2bf8d'; k.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < 2; i++) { k.fillStyle = ['#dcb684', '#e6c697'][i]; k.fillRect(0, i * 128, 64, 128); k.fillStyle = 'rgba(80,50,25,0.45)'; k.fillRect(0, i * 128, 64, 2); }
     let r = 5; for (let i = 0; i < 60; i++) { r = (r * 16807) % 2147483647; k.fillStyle = 'rgba(120,75,35,0.18)'; k.fillRect(0, r % 256, 64, 1); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
   const board = (x0, x1, y0, y1) => {                                       // Schalung, Bretter 12 cm breit entlang Plan-x
@@ -2615,10 +2617,13 @@ box(443, 988, 354, 384, 2.14, 2.44, km.front, groups.eg);
   };
   const joists = (x0, x1, y0, y1) => {
     const n = Math.round((x1 - x0) / 70);
-    for (let i = 0; i < n; i++) { const xc = x0 + (x1 - x0) * (i + 0.5) / n; rbox(xc - 10, xc + 10, y0, y1, 2.44, 2.59, km.front, groups.og, 0.006, {}); }
+    for (let i = 0; i < n; i++) { const xc = x0 + (x1 - x0) * (i + 0.5) / n; rbox(xc - 10, xc + 10, y0, y1, 2.44, 2.59, spruceLight, groups.og, 0.006, {}); }
   };
   for (const [a, b, c, d] of [[574, 988, 29, 728], [285, 574, 396, 728], [466, 574, 250, 396]]) board(a, b, c, d);
   joists(574, 988, 29, 728); joists(285, 574, 396, 728);
+  // an den Wänden ein durchgehender Randbalken in Tramhöhe; über dem Unterzug sind die Felder zwischen den Tramen mit Holz geschlossen
+  for (const [a, b, c, d] of [[285, 988, 713, 728], [574, 988, 29, 44], [973, 988, 29, 728], [285, 300, 396, 728], [285, 466, 396, 411], [443, 988, 354, 384]])
+    box(a, b, c, d, 2.44, 2.59, spruceLight, groups.og);
 }
 
 // Essplatz: weiter nördlich, Tisch 1,40 × 0,90 m quer gedreht und mit der Stirnseite ganz an der Wand,
@@ -2627,7 +2632,7 @@ const oak = M('#d9bf93', { roughness: 0.6 });                            // Tisc
 F(690, 780, 588, 728, 0.72, 0.76, oak, groups.eg);
 box(690, 780, 657.6, 658.4, 0.7595, 0.7605, M('#6e5a3e'), groups.eg, { shadow: false });   // Fuge in der Mitte (Auszugtisch)
 // Mittelfuß: kräftige Säule, unten ein flacher Standfuß (Platte mit abgeschrägter Oberkante)
-F(727, 743, 650, 666, 0.04, 0.72, mat.wood, groups.eg);
+F(731, 739, 623, 693, 0.04, 0.72, mat.wood, groups.eg);                     // Mittelwange: schmal (8 cm), dafür lang (70 cm)
 F(706, 764, 622, 694, 0, 0.03, mat.wood, groups.eg);
 F(712, 758, 630, 686, 0.03, 0.045, mat.wood, groups.eg);
 // Stühle mit Lehne: Sitz, vier Beine, Lehne auf der vom Tisch abgewandten Seite
@@ -2738,12 +2743,12 @@ for (const y of [612, 682]) {                                                // 
   for (const y of [y0 + 72.3, y0 + 144.7]) box(x0 + 36, x0 + 36.4, y - 0.3, y + 0.3, hb + 0.01, ht - 0.01, gap, eg, { shadow: false });
 }
 box(759, 933, 95, 290, 0, 0.012, M('#7a5a3e', { roughness: 1 }), eg, { shadow: false });   // Teppich braun, mit dem Tisch verschoben
-// Couchtisch: Holzfüße, Glasplatte, nah am Sofa
+// Couchtisch: Holzfüße, breiter Holzrahmen, weißes Glas, nah am Sofa
 {
-  const x0 = 780, x1 = 880, y0 = 140, y1 = 240;                    // quadratisch 1 × 1 m
-  for (const x of [x0 + 2, x1 - 7]) for (const y of [y0 + 2, y1 - 7]) F(x, x + 5, y, y + 5, 0, 0.37, mat.wood, eg);
-  for (const [a, b, c, d] of [[x0 + 2, x1 - 2, y0 + 2, y0 + 7], [x0 + 2, x1 - 2, y1 - 7, y1 - 2], [x0 + 2, x0 + 7, y0 + 7, y1 - 7], [x1 - 7, x1 - 2, y0 + 7, y1 - 7]]) F(a, b, c, d, 0.33, 0.37, mat.wood, eg);   // Zarge
-  box(x0, x1, y0, y1, 0.37, 0.38, mat.glass, eg, { shadow: false }).renderOrder = 2;
+  const x0 = 790, x1 = 870, y0 = 150, y1 = 230, f = 10;           // quadratisch 80 × 80 cm, ringsum 10 cm Holzrahmen
+  for (const x of [x0, x1 - 5]) for (const y of [y0, y1 - 5]) F(x, x + 5, y, y + 5, 0, 0.34, mat.wood, eg);
+  for (const [a, b, c, d] of [[x0, x1, y0, y0 + f], [x0, x1, y1 - f, y1], [x0, x0 + f, y0 + f, y1 - f], [x1 - f, x1, y0 + f, y1 - f]]) F(a, b, c, d, 0.34, 0.38, mat.wood, eg);   // Rahmen
+  box(x0 + f, x1 - f, y0 + f, y1 - f, 0.365, 0.375, M('#f3f3f0', { roughness: 0.15, metalness: 0.05 }), eg);   // weißes Glas in der Mitte
 }
 /* Ecksofa IKEA HOLMSUND (Eckbettsofa) in Dunkelblau, ganz in der Ecke: Sofa 230 cm entlang der Ostwand (90 cm tief),
    Récamiere 151 × 68 cm entlang der Nordwand. Kastenförmiger Rahmen 66 cm hoch (ca. 22 cm über der Sitzfläche) an den
@@ -3940,10 +3945,13 @@ renderer.setAnimationLoop(() => {
     controls.target.sub(P).multiplyScalar(f).add(P);
     controls.update();
   };
+  // Rundgang: Zoomen = Blickwinkel enger/weiter (wie ein Fernglas), Standpunkt bleibt
+  const walkZoom = f => { camera.fov = Math.max(18, Math.min(80, camera.fov * f)); camera.updateProjectionMatrix(); };
   el.addEventListener('wheel', e => {
+    const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    if (walking) { e.preventDefault(); walkZoom(Math.exp(Math.max(-0.4, Math.min(0.4, d * 0.0012)))); return; }
     if (!controls.enabled) return;
     e.preventDefault();
-    const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
     zoom(anchor(e.clientX, e.clientY), Math.exp(Math.max(-0.5, Math.min(0.5, d * 0.0015))));
   }, { passive: false });
   const pts = new Map(); let pinch = null;
@@ -3951,7 +3959,8 @@ renderer.setAnimationLoop(() => {
   el.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2 && controls.enabled) { const t = two(); pinch = { d: t.d, P: anchor(t.x, t.y) }; grab(pinch.P); }
+    if (pts.size === 2 && walking) pinch = { d: two().d, walk: true };
+    else if (pts.size === 2 && controls.enabled) { const t = two(); pinch = { d: t.d, P: anchor(t.x, t.y) }; grab(pinch.P); }
   });
   /* Verschieben: der angefasste Punkt soll unter Fingern bzw. Maus bleiben, egal wie weit weg er ist.
      OrbitControls verschiebt im Maß des Drehpunkt-Abstands; die Geschwindigkeit wird daher auf die Tiefe des angefassten Punkts umgerechnet. */
@@ -3967,7 +3976,8 @@ renderer.setAnimationLoop(() => {
   el.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pts.size === 2 && controls.enabled) { const t = two(); if (t.d > 10) { zoom(pinch.P, pinch.d / t.d); pinch.d = t.d; } }
+    if (pinch && pinch.walk && pts.size === 2) { const t = two(); if (t.d > 10) { walkZoom(pinch.d / t.d); pinch.d = t.d; } }
+    else if (pinch && pts.size === 2 && controls.enabled) { const t = two(); if (t.d > 10) { zoom(pinch.P, pinch.d / t.d); pinch.d = t.d; } }
   });
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
