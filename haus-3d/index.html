@@ -121,7 +121,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 02.12.2026, 22:35</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 03.12.2026, 12:05</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2197,7 +2197,7 @@ box(29, 318, 29, 418, 2.96, 2.964, mat.tile, groups.og, { walk: true, shadow: fa
 // weiße Deckenuntersicht im EG
 for (const [a, b, c, d] of [[29, 327, 29, 728], [558, 988, 29, 728], [327, 558, 246, 728]]) box(a, b, c, d, 2.605, 2.62, mat.inner, groups.og, { shadow: false });
 // Stahlträger HEB 240 als Unterzug im Wohnbereich
-box(437, 449, 380, 396, 0, 2.62, mat.inner, groups.eg, { collide: true });
+box(437, 449, 380, 396, 0, 2.14, mat.inner, groups.eg, { collide: true });   // Stütze unter dem Unterzug
 
 // Decke OG (Dachboden darüber)
 box(29, 988, 29, 728, 5.49, 5.80, mat.slab, groups.roof);
@@ -2598,8 +2598,28 @@ for (const [a, b] of [[353, 369.5], [381.5, 398]]) box(a, b, 430, 432, 1.45, 1.4
 // Fugen zwischen den Hängeschrank-Türen (unten sichtbar)
 for (const y of [526, 590]) box(319.6, 320.2, y - 0.3, y + 0.3, 1.45, hkTop, km.plinth, eg, { shadow: false });
 box(375.2, 375.8, 429.6, 430.2, 1.45, hkTop, km.plinth, eg, { shadow: false });
-// Unterzug (I-Träger) im Wohnzimmer, mit Fichte verkleidet, ca. 30 × 30 cm, mittig zwischen Windfang-Türstock und Kühlschrank
-box(443, 988, 354, 384, 2.32, 2.62, km.front, groups.eg);
+// Unterzug (I-Träger) im Wohnzimmer, mit Fichte verkleidet, ca. 30 × 30 cm, mittig zwischen Windfang-Türstock und Kühlschrank;
+// darauf liegen quer die Tramen der Sichttramdecke
+box(443, 988, 354, 384, 2.14, 2.44, km.front, groups.eg);
+/* Sichttramdecke im großen Wohnraum (Küche/Wohnen/Essen): Fichtentramen 20 × 15 cm quer zum Unterzug (entlang Plan-y),
+   Achsabstand ca. 70 cm; darüber eine Holzschalung (Bretter quer zu den Tramen). */
+{
+  const scT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const k = c.getContext('2d');
+    k.fillStyle = '#c99a62'; k.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < 2; i++) { k.fillStyle = ['#c49560', '#cfa56e'][i]; k.fillRect(0, i * 128, 64, 128); k.fillStyle = 'rgba(80,50,25,0.45)'; k.fillRect(0, i * 128, 64, 2); }
+    let r = 5; for (let i = 0; i < 60; i++) { r = (r * 16807) % 2147483647; k.fillStyle = 'rgba(120,75,35,0.18)'; k.fillRect(0, r % 256, 64, 1); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+  const board = (x0, x1, y0, y1) => {                                       // Schalung, Bretter 12 cm breit entlang Plan-x
+    const t = scT.clone(); t.needsUpdate = true; t.repeat.set(1, (y1 - y0) / 24);
+    box(x0, x1, y0, y1, 2.59, 2.604, M('#ffffff', { map: t, roughness: 0.7 }), groups.og, { shadow: false });
+  };
+  const joists = (x0, x1, y0, y1) => {
+    const n = Math.round((x1 - x0) / 70);
+    for (let i = 0; i < n; i++) { const xc = x0 + (x1 - x0) * (i + 0.5) / n; rbox(xc - 10, xc + 10, y0, y1, 2.44, 2.59, km.front, groups.og, 0.006, {}); }
+  };
+  for (const [a, b, c, d] of [[574, 988, 29, 728], [285, 574, 396, 728], [466, 574, 250, 396]]) board(a, b, c, d);
+  joists(574, 988, 29, 728); joists(285, 574, 396, 728);
+}
 
 // Essplatz: weiter nördlich, Tisch 1,40 × 0,90 m quer gedreht und mit der Stirnseite ganz an der Wand,
 // 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
@@ -2725,22 +2745,31 @@ box(759, 933, 95, 290, 0, 0.012, M('#7a5a3e', { roughness: 1 }), eg, { shadow: f
   for (const [a, b, c, d] of [[x0 + 2, x1 - 2, y0 + 2, y0 + 7], [x0 + 2, x1 - 2, y1 - 7, y1 - 2], [x0 + 2, x0 + 7, y0 + 7, y1 - 7], [x1 - 7, x1 - 2, y0 + 7, y1 - 7]]) F(a, b, c, d, 0.33, 0.37, mat.wood, eg);   // Zarge
   box(x0, x1, y0, y1, 0.37, 0.38, mat.glass, eg, { shadow: false }).renderOrder = 2;
 }
-// Ecksofa (blau) ganz in der Ecke: langer Teil an der Ostwand, kurzer Teil zum Fernseher hin 1,50 m.
-// Niedrige Lehne (ca. 20 cm) nur an den Außenseiten und an der Seite zum Ofen; 4 große Kissen
+/* Ecksofa IKEA HOLMSUND (Eckbettsofa) in Dunkelblau, ganz in der Ecke: Sofa 230 cm entlang der Ostwand (90 cm tief),
+   Récamiere 151 × 68 cm entlang der Nordwand. Kastenförmiger Rahmen 66 cm hoch (ca. 22 cm über der Sitzfläche) an den
+   Außenseiten und als Armlehne zum Ofen hin, Sitzhöhe 44 cm, Paspel an den Kanten, kleine dunkle Füße, 4 lose Rückenkissen. */
 {
-  const sofa = M('#ffffff', { map: fabricTex('#33557d'), roughness: 1 }), pil = [sofa, sofa];                // Kissen im selben Blau
-  const soft = (x0, x1, y0, y1, h0, h1) => rbox(x0, x1, y0, y1, h0, h1, sofa, eg, 0.06);
-  soft(903, 988, 29, 269, 0.06, 0.42); soft(838, 903, 29, 119, 0.06, 0.42);     // Sitzpolster (Teil an Teil)
-  box(906, 985, 32, 266, 0, 0.06, km.plinth, eg); box(841, 903, 32, 116, 0, 0.06, km.plinth, eg);   // Sockel
-  soft(970, 988, 29, 269, 0.36, 0.62);                                     // Lehne an der Ostwand
-  soft(838, 988, 29, 47, 0.36, 0.62);                                      // Lehne an der Nordwand
-  soft(903, 988, 251, 269, 0.36, 0.62);                                    // Lehne zum Ofen hin
-  const pillow = (x, y, ry, i) => {
-    const c = addMesh(new RoundedBoxGeometry(0.5, 0.48, 0.16, 4, 0.07), pil[i % 2], eg); c.position.set(X(x), 0.66, Z(y));
-    c.rotation.set(0, ry, 0); c.rotateX(-0.22);
+  const sofa = M('#ffffff', { map: fabricTex('#263852'), roughness: 1 }), pip = M('#1b283c', { roughness: 0.9 });
+  const sx0 = 898, sx1 = 988, sy0 = 29, sy1 = 259, rx0 = 837, ry1 = 97, fr = 16, top = 0.66, seat = 0.44;
+  const frame = (x0, x1, y0, y1, h1) => { rbox(x0, x1, y0, y1, 0.05, h1, sofa, eg, 0.03); };
+  frame(sx0, sx1, sy0, sy1, 0.36); frame(rx0, sx0 + 1, sy0, ry1, 0.36);           // Unterbau Sofa + Récamiere
+  frame(sx1 - fr, sx1, sy0, sy1, top);                                            // Rücken an der Ostwand
+  frame(rx0, sx1, sy0, sy0 + fr, top);                                            // Rücken entlang der Nordwand
+  frame(sx0, sx1, sy1 - fr, sy1, top);                                            // Armlehne zum Ofen
+  const pipe = (x0, x1, y0, y1, h) => box(x0, x1, y0, y1, h - 0.008, h + 0.004, pip, eg, { shadow: false });   // Paspel oben
+  pipe(sx1 - fr + 1, sx1 - 1, sy0 + 1, sy1 - 1, top); pipe(rx0 + 1, sx1 - 1, sy0 + 1, sy0 + fr - 1, top); pipe(sx0 + 1, sx1 - 1, sy1 - fr + 1, sy1 - 1, top);
+  rbox(sx0 + 1, sx1 - fr, ry1, sy1 - fr, 0.36, seat, sofa, eg, 0.045);                  // Sitzpolster Sofa
+  rbox(rx0 + 1, sx1 - fr, sy0 + fr, ry1 + 0.5, 0.36, seat, sofa, eg, 0.045);            // Liegefläche Récamiere (mit Stauraum)
+  box(rx0 + 1, sx1 - fr, ry1, ry1 + 0.6, 0.37, seat - 0.01, pip, eg, { shadow: false });   // Fuge Récamiere / Sofa
+  for (const [x, y] of [[sx0 + 4, sy1 - 8], [sx1 - 8, sy1 - 8], [sx1 - 8, sy0 + 4], [rx0 + 4, sy0 + 4], [rx0 + 4, ry1 - 8], [sx0 + 4, ry1 + 4]])
+    box(x, x + 4, y, y + 4, 0, 0.05, M('#1a1a1a', { roughness: 0.6 }), eg);           // Füße
+  // lose Rückenkissen, angelehnt
+  const pillow = (x, y, ry, w) => {
+    const c = addMesh(new RoundedBoxGeometry(w, 0.46, 0.17, 4, 0.07), sofa, eg); c.position.set(X(x), seat + 0.21, Z(y));
+    c.rotation.set(0, ry, 0); c.rotateX(-0.25);
   };
-  [90, 180].forEach((y, i) => pillow(962, y, -Math.PI / 2, i));
-  [870, 930].forEach((x, i) => pillow(x, 54, 0, i + 1));
+  [137, 205].forEach(y => pillow(sx1 - fr - 10, y, -Math.PI / 2, 0.66));
+  [880, 940].forEach(x => pillow(x, sy0 + fr + 10, 0, 0.6));
 }
 
 // Kamin (Fang durch beide Geschosse) mit Schwedenofen davor
