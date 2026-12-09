@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:40</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:41</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2310,34 +2310,27 @@ box(29, 268, 396, 728, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: fals
   };
   const tex = (w, h, draw, rx, ry) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; };
-  const oakT = tex(380, 800, k => {                                        // 10 Dielen à 19 cm × 2 m, Stöße versetzt (Kachel 1,9 × 4 m, 200 px/m)
+  const oakT = tex(206, 800, k => {                                        // Dielen abwechselnd 13,5 / 17 / 21 cm breit, 2 m lang, Stöße versetzt (Kachel 1,03 × 4 m, 200 px/m)
     const cols = ['#a87d4d', '#9e7446', '#ad8353', '#966d42', '#a47a4b'];          // Eiche geölt, etwas dunkler
     let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     const vfill = (x, y, w, h) => { for (const dy of [-800, 0, 800]) k.fillRect(x, y + dy, w, h); };   // über den Kachelrand hinweg zeichnen
-    for (let i = 0; i < 10; i++) {
-      const off = Math.floor((i * 137 + 61) % 400), x0 = i * 38;
+    const ws = [27, 34, 42, 27, 34, 42]; let xs = 0;
+    for (let i = 0; i < ws.length; i++) {
+      const bw = ws[i], off = Math.floor((i * 137 + 61) % 400), x0 = xs; xs += bw;
       for (let j = 0; j < 2; j++) {
         const y0 = off + j * 400;
-        k.fillStyle = cols[(i * 3 + j * 2) % 5]; vfill(x0, y0, 38, 400);
+        k.fillStyle = cols[(i * 3 + j * 2) % 5]; vfill(x0, y0, bw, 400);
         // feine, unregelmäßige Maserung (kaum sichtbar), keine gleichmäßigen Striche
-        for (let g = 0; g < 7; g++) {
-          let gx = x0 + 3 + r() * 32; const a = 0.025 + r() * 0.035, w = 0.6 + r() * 1.6;
+        for (let g = 0; g < Math.round(bw / 6); g++) {
+          let gx = x0 + 3 + r() * (bw - 6); const a = 0.025 + r() * 0.035, w = 0.6 + r() * 1.6;
           k.fillStyle = r() < 0.6 ? `rgba(70,45,20,${a})` : `rgba(255,232,195,${a})`;
-          for (let y = y0; y < y0 + 400; y += 8) { gx += (r() - 0.5) * 0.9; gx = Math.max(x0 + 1, Math.min(x0 + 37 - w, gx)); vfill(gx, y, w, 8); }
+          for (let y = y0; y < y0 + 400; y += 8) { gx += (r() - 0.5) * 0.9; gx = Math.max(x0 + 1, Math.min(x0 + bw - 1 - w, gx)); vfill(gx, y, w, 8); }
         }
-        // ab und zu ein Ast
-        if (r() < 0.35) {
-          const kx = x0 + 8 + r() * 22, ky = y0 + 40 + r() * 320, rr = 2.5 + r() * 3.5;
-          for (const dy of [-800, 0, 800]) {
-            k.fillStyle = 'rgba(120,85,45,0.45)'; k.beginPath(); k.ellipse(kx, ky + dy, rr * 1.9, rr * 3.2, 0, 0, 7); k.fill();
-            k.fillStyle = 'rgba(52,32,16,0.9)'; k.beginPath(); k.ellipse(kx, ky + dy, rr, rr * 1.5, 0, 0, 7); k.fill();
-          }
-        }
-        k.fillStyle = 'rgba(90,60,30,0.35)'; vfill(x0, y0, 38, 1);                 // Stoß
+        k.fillStyle = 'rgba(90,60,30,0.35)'; vfill(x0, y0, bw, 1);                 // Stoß
       }
       k.fillStyle = 'rgba(90,60,30,0.35)'; k.fillRect(x0, 0, 1, 800);              // Längsfuge
     }
-  }, 1.9, 4.0);
+  }, 1.03, 4.0);
   planeFloor([[466, 250], [574, 250], [574, 29], [988, 29], [988, 728], [285, 728], [285, 396], [466, 396]], 0.002, M('#ffffff', { map: oakT, roughness: 0.7 }));
   const tileT = tex(256, 256, k => {                                       // 2 × 2 Fliesen à 60 cm, dunkel, schmale Fuge
     k.fillStyle = '#2b2927'; k.fillRect(0, 0, 256, 256);
@@ -2804,31 +2797,26 @@ const ibeam = box(443, 988, 354, 384, 2.14, 2.44, spruceLight, groups.eg);   // 
 }
 
 // Essplatz: weiter nördlich, Tisch 1,40 × 0,90 m quer gedreht und mit der Stirnseite ganz an der Wand,
-// 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); an der Bar (Arbeitsplatte D) 2 Barhocker
+// 5 Stühle (je 2 an den Längsseiten, 1 an der freien Stirnseite); Tisch mittig zum Fenster ④ (x 664–760), keine Barhocker
+const dining = new THREE.Group(); dining.position.x = -0.23; groups.eg.add(dining);   // Tischmitte von x 735 auf 712
 const oak = M('#d9bf93', { roughness: 0.6 });                            // Tischplatte helle Eiche
-F(690, 780, 588, 728, 0.72, 0.76, oak, groups.eg);
-box(690, 780, 657.6, 658.4, 0.7595, 0.7605, M('#6e5a3e'), groups.eg, { shadow: false });   // Fuge in der Mitte (Auszugtisch)
+F(690, 780, 588, 728, 0.72, 0.76, oak, dining);
+box(690, 780, 657.6, 658.4, 0.7595, 0.7605, M('#6e5a3e'), dining, { shadow: false });   // Fuge in der Mitte (Auszugtisch)
 // Mittelfuß: kräftige Säule, unten ein flacher Standfuß (Platte mit abgeschrägter Oberkante)
-F(731, 739, 623, 693, 0.04, 0.72, mat.wood, groups.eg);                     // Mittelwange: schmal (8 cm), dafür lang (70 cm)
-F(706, 764, 622, 694, 0, 0.03, mat.wood, groups.eg);
-F(712, 758, 630, 686, 0.03, 0.045, mat.wood, groups.eg);
+F(731, 739, 623, 693, 0.04, 0.72, mat.wood, dining);                     // Mittelwange: schmal (8 cm), dafür lang (70 cm)
+F(706, 764, 622, 694, 0, 0.03, mat.wood, dining);
+F(712, 758, 630, 686, 0.03, 0.045, mat.wood, dining);
 // Stühle mit Lehne: Sitz, vier Beine, Lehne auf der vom Tisch abgewandten Seite
 const chair = (x0, x1, y0, y1, back) => {
-  F(x0, x1, y0, y1, 0.42, 0.46, mat.wood, groups.eg);
-  for (const x of [x0 + 1, x1 - 4]) for (const y of [y0 + 1, y1 - 4]) F(x, x + 3, y, y + 3, 0, 0.42, mat.wood, groups.eg);
+  F(x0, x1, y0, y1, 0.42, 0.46, mat.wood, dining);
+  for (const x of [x0 + 1, x1 - 4]) for (const y of [y0 + 1, y1 - 4]) F(x, x + 3, y, y + 3, 0, 0.42, mat.wood, dining);
   const b = { 'x-': [x0, x0 + 3, y0, y1], 'x+': [x1 - 3, x1, y0, y1], 'y-': [x0, x1, y0, y0 + 3] }[back];
   const [p0, p1] = back[0] === 'x' ? [[b[0], b[1], y0, y0 + 3], [b[0], b[1], y1 - 3, y1]] : [[x0, x0 + 3, b[2], b[3]], [x1 - 3, x1, b[2], b[3]]];
-  F(...p0, 0.46, 0.9, mat.wood, groups.eg); F(...p1, 0.46, 0.9, mat.wood, groups.eg);        // Lehnenholme
-  F(b[0], b[1], b[2], b[3], 0.62, 0.88, mat.wood, groups.eg);                       // Rückenbrett
+  F(...p0, 0.46, 0.9, mat.wood, dining); F(...p1, 0.46, 0.9, mat.wood, dining);        // Lehnenholme
+  F(b[0], b[1], b[2], b[3], 0.62, 0.88, mat.wood, dining);                       // Rückenbrett
 };
 for (const y of [600, 666]) { chair(645, 685, y, y + 44, 'x-'); chair(785, 825, y, y + 44, 'x+'); }
 chair(713, 757, 540, 580, 'y-');
-for (const y of [612, 682]) {                                                // Barhocker vor der Arbeitsplatte D
-  cyl(590, y, 18, 0.62, 0.66, mat.wood, groups.eg);
-  cyl(590, y, 2.5, 0.02, 0.62, km.steel, groups.eg);
-  cyl(590, y, 15, 0, 0.02, km.steel, groups.eg);
-  cyl(590, y, 14, 0.25, 0.265, km.steel, groups.eg);                         // Fußring
-}
 // Holzschrank 104 × 54 cm in der Ecke neben der Terrassentür ③ (Süd- und Westwand), Türen nach Osten
 {
   const wd = M('#a7794c', { roughness: 0.7 }), wdD = M('#8f6440', { roughness: 0.7 }), x0 = 884, x1 = 988, y0 = 674, y1 = 728, h = 1.85;
