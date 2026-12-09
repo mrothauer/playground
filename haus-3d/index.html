@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:41</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:45</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2336,7 +2336,7 @@ box(29, 268, 396, 728, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: fals
     k.fillStyle = '#2b2927'; k.fillRect(0, 0, 256, 256);
     [[0, 0, '#45423f'], [128, 0, '#403d3a'], [0, 128, '#3e3b38'], [128, 128, '#474440']].forEach(([x, y, c]) => { k.fillStyle = c; k.fillRect(x + 1, y + 1, 126, 126); });
   }, 1.2, 1.2);
-  planeFloor([[285, 396], [466, 396], [466, 462], [560, 556], [560, 728], [285, 728]], 0.004, M('#ffffff', { map: tileT, roughness: 0.4 }));   // Schräge vom Kühlschrank zur Bar
+  planeFloor([[285, 396], [466, 396], [560, 496], [560, 728], [285, 728]], 0.004, M('#ffffff', { map: tileT, roughness: 0.4 }));   // gerade bis ca. eine Fliese weiter, dann Schräge zur Ecke Kühlschrank/Wand
 }
 // Sockel außen
 box(-11, 1028, -11, -9, -0.65, -0.005, mat.plinth, groups.eg, { shadow: false });
