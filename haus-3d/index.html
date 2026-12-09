@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:36</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:37</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2393,7 +2393,7 @@ for (const [band, h0, h1] of [['eg', -0.65, 2.96], ['og', 2.96, EAVE]]) {
   for (const x of [a, b - 3]) box(x, x + 3, yc - 4, yc + 4, s0, t0 - 0.14, frame, g);      // Führungsschienen
   const lam = new THREE.BoxGeometry((b - a - 5) / 100, 0.003, 0.08);
   for (let h = s0 + 0.06; h < t0 - 0.17; h += 0.11) {
-    const m = addMesh(lam, silver, g); m.position.set(X((a + b) / 2), h, Z(yc)); m.rotation.x = 0.75;   // außen nach unten gekippt
+    const m = addMesh(lam, silver, g); m.position.set(X((a + b) / 2), h, Z(yc)); m.rotation.x = -0.75;   // außen nach oben gekippt
   }
 }
 // Schwellen in den Außentüren, damit man durchgehen kann
