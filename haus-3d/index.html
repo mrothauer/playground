@@ -506,7 +506,7 @@ const rearX = y => y <= 1115 ? 3397 + (y + 529) * 29 / 1644 : 3426;             
 const aE = x => clamp01((x - TER.XE0) / (3397 - TER.XE0));
 const hS = y => y <= TER.YE ? 0.9 : y <= TER.YF ? 0.9 - 0.6 * (y - TER.YE) / (TER.YF - TER.YE) : y <= TER.YC ? 0.3 : 0.3 * clamp01(1 - (y - TER.YC) / 200);
 const D0 = (x, y) => aE(x) * hS(y);                                                     // wie viel tiefer die Umgebung liegt (m)
-const wEast = x => x <= 826 ? TER.WN : x >= 926 ? TER.W : TER.WN + (TER.W - TER.WN) * (x - 826) / 100;   // neben dem Container ca. 1,5 m ebener Grund; Übergang 2 m vor dem Containerende
+const wEast = x => x <= 1226 ? TER.WN : x >= 1326 ? TER.W : TER.WN + (TER.W - TER.WN) * (x - 1226) / 100;   // neben dem Container ca. 1,5 m ebener Grund; Übergang 2 m hinter dem Containerende
 const dSouth = y => hS(Math.min(y, TER.YF)) * clamp01((TER.YF + 60 - y) / 60);           // Höhe der Südböschung (m), endet am hohen Zaun
 function bankAt(x, y) {                                                                 // wie viel die Böschung unter dem Gartenniveau liegt (m)
   const bE = x >= TER.XE0 ? D0(x, TER.YE) * (1 - clamp01((y - TER.YE - 6) / wEast(x))) : 0;
