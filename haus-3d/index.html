@@ -1622,9 +1622,9 @@ box(400, 1026, -330, -9, 2.90, 2.945, M('#5e4a35'), balconyG, { walk: true, shad
   const larch = [M('#9e988e', { roughness: 0.9 }), M('#938d83', { roughness: 0.9 }), M('#a8a297', { roughness: 0.9 })];   // vergraut
   let k = 0;
   for (let x = 401; x < 1025; x += 14.5) box(x, Math.min(x + 13.5, 1025), -329, -10, 2.945, 2.96, larch[k++ % 3], balconyG, { shadow: false });
-// Holzbank auf dem Balkon: Lehne an der Hauswand, 0,5 m neben der Balkontür (x 881), Blick nach Norden (Plan −y)
+// Holzbank auf dem Balkon: Lehne an der Hauswand, 0,5 m neben der Balkontür (x 881), Blick nach Norden (Plan −y); noch nicht verwittert (Holz hell)
 {
-  const bw = M('#958f85', { roughness: 0.9 }), x0 = 671, x1 = 831, yb = -11, base = 2.96, seat = base + 0.45, g = balconyG;
+  const bw = M('#c49a62', { roughness: 0.75 }), x0 = 671, x1 = 831, yb = -11, base = 2.96, seat = base + 0.45, g = balconyG;
   for (let i = 0; i < 6; i++) rbox(x0, x1, yb - 9 - i * 9, yb - 4 - i * 9, seat - 0.05, seat, bw, g, 0.006, {});
   for (const x of [x0 + 8, x1 - 13]) {
     rbox(x, x + 5, yb - 54, yb - 46, base, seat - 0.05, bw, g, 0.006);
