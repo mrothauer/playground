@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:29</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:31</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -506,7 +506,7 @@ const rearX = y => y <= 1115 ? 3397 + (y + 529) * 29 / 1644 : 3426;             
 const aE = x => clamp01((x - TER.XE0) / (3397 - TER.XE0));
 const hS = y => y <= TER.YE ? 0.9 : y <= TER.YF ? 0.9 - 0.6 * (y - TER.YE) / (TER.YF - TER.YE) : y <= TER.YC ? 0.3 : 0.3 * clamp01(1 - (y - TER.YC) / 200);
 const D0 = (x, y) => aE(x) * hS(y);                                                     // wie viel tiefer die Umgebung liegt (m)
-const wEast = x => x <= 1026 ? TER.WN : x >= 1126 ? TER.W : TER.WN + (TER.W - TER.WN) * (x - 1026) / 100;   // neben dem Container ca. 1,5 m ebener Grund
+const wEast = x => x <= 826 ? TER.WN : x >= 926 ? TER.W : TER.WN + (TER.W - TER.WN) * (x - 826) / 100;   // neben dem Container ca. 1,5 m ebener Grund; Übergang 2 m vor dem Containerende
 const dSouth = y => hS(Math.min(y, TER.YF)) * clamp01((TER.YF + 60 - y) / 60);           // Höhe der Südböschung (m), endet am hohen Zaun
 function bankAt(x, y) {                                                                 // wie viel die Böschung unter dem Gartenniveau liegt (m)
   const bE = x >= TER.XE0 ? D0(x, TER.YE) * (1 - clamp01((y - TER.YE - 6) / wEast(x))) : 0;
