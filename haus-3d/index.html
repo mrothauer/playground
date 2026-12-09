@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:14</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:21</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -494,9 +494,38 @@ function wall(axis, t0, t1, from, to, h0, h1, openings, material, group, collide
 const GN = -0.47, G = -0.30, STRIP = -0.30, K1 = 500, K2 = 700;   // Streifen → Schotter: 17 cm Stufe; Wiese westlich des Streifens und hinter der Terrasse bündig mit dem Streifen (−0,30)
 const gAt = x => x <= K1 ? GN : x >= K2 ? G : GN + (G - GN) * (x - K1) / (K2 - K1);   // Plan-x in cm
 const gw = Xw => gAt(Xw * 100 + 508.5);                                                 // Welt-X in m
-const groundGeo = new THREE.PlaneGeometry(160, 160, 640, 1);
+/* Höhenunterschied zur Umgebung: Unser Garten ist eben; das Gelände rundherum fällt leicht ab. An der Ostgrenze (zu 1004/4)
+   liegt der Nachbar hinten ca. 90 cm tiefer, nach vorne bis zum Beginn seines Zauns (Höhe Eingangsstiege, Plan-x −80) auf 0.
+   An der Südgrenze (zu 998) von 90 cm bis zum Beginn des hohen Zauns (Plan-y 696) auf ca. 30 cm; dahinter fängt der Zaun
+   die 30 cm ab. Auf unserer Seite gleicht eine Böschung 1 : 1,5 den Unterschied aus, ihr Fuß liegt auf der Grundgrenze. */
+const TER = { XE0: -80, YE: -529, YF: 696, YC: 1524 };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const rearX = y => y <= 1115 ? 3397 + (y + 529) * 29 / 1644 : 3426;                    // Südgrenze (Plan-x)
+const aE = x => clamp01((x - TER.XE0) / (3397 - TER.XE0));
+const hS = y => y <= TER.YE ? 0.9 : y <= TER.YF ? 0.9 - 0.6 * (y - TER.YE) / (TER.YF - TER.YE) : y <= TER.YC ? 0.3 : 0.3 * clamp01(1 - (y - TER.YC) / 200);
+const D0 = (x, y) => aE(x) * hS(y);                                                     // wie viel tiefer die Umgebung liegt (m)
+const wEast = x => 150 * D0(x, TER.YE);                                                 // Böschungsbreite Ost (cm)
+const dSouth = y => hS(Math.min(y, TER.YF)) * clamp01((TER.YF + 60 - y) / 60);           // Höhe der Südböschung (m), endet am hohen Zaun
+function bankAt(x, y) {                                                                 // wie viel die Böschung unter dem Gartenniveau liegt (m)
+  const dE = D0(x, TER.YE), wE = 150 * dE, bE = wE > 0.5 ? dE * (1 - clamp01((y - TER.YE - 6) / wE)) : 0;
+  const dS = dSouth(y), wS = 150 * dS, bS = wS > 0.5 ? dS * (1 - clamp01((rearX(y) - x - 6) / wS)) : 0;
+  return Math.max(bE, bS);
+}
+// Rasenfläche ohne Böschung: Ost- und Südkante um die Böschungsbreite nach innen versetzt
+function lawnPolygon(own) {
+  let y = TER.YE, x = 3397;
+  for (let k = 0; k < 30; k++) { x = rearX(y) - 6 - 150 * dSouth(y); y = TER.YE + 6 + wEast(x); }
+  const pts = own.slice(0, 10);
+  pts.push([TER.XE0 - 20, -530]);
+  for (let xi = TER.XE0; xi < x; xi += 10) pts.push([xi, TER.YE + 6 + wEast(xi)]);
+  for (let yi = y; yi < TER.YF + 60; yi += 10) pts.push([rearX(yi) - 6 - 150 * dSouth(yi), yi]);
+  pts.push([rearX(TER.YF + 60), TER.YF + 60], own[11]);
+  return pts;
+}
+const groundGeo = new THREE.PlaneGeometry(160, 160, 640, 320);
 groundGeo.rotateX(-Math.PI / 2);
-{ const p = groundGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, gw(p.getX(i))); groundGeo.computeVertexNormals(); }
+// nach dem Drehen: lokal y → Welt −z
+{ const p = groundGeo.attributes.position; for (let i = 0; i < p.count; i++) { const wx = p.getX(i), wz = p.getZ(i); p.setY(i, gw(wx) - D0(wx * 100 + 508.5, wz * 100 + 378.5)); } groundGeo.computeVertexNormals(); }
 const ground = addMesh(groundGeo, mat.grass, groups.site, { walk: true, shadow: false });
 // Dreiecke einer flachen Fläche an den Knickstellen K1/K2 teilen und aufs Gelände legen
 function drapeGeometry(geo, dy) {
@@ -553,7 +582,7 @@ const siteLabels = [];
     return m;
   };
   // eigener Rasen etwas heller, Straße asphaltiert
-  flat(SITE.own, 0.004, M('#8fae62', { polygonOffset: true, polygonOffsetFactor: -1 }));
+  flat(lawnPolygon(SITE.own), 0.004, M('#8fae62', { polygonOffset: true, polygonOffsetFactor: -1 }));
   /* Schotterfläche im spitzen Nordteil: vom Containerende (x 400) bis zur Straße, vor der Haustür
      um den Betonstreifen herum und in dessen Flucht nach Westen bis in den Spitz, wo der Zaun beginnt. */
   {
@@ -659,7 +688,7 @@ const siteLabels = [];
       const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], q = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
       const dx = (q[0] - p[0]) / 100, dz = (q[1] - p[1]) / 100, L = Math.hypot(dx, dz);
       const m = addMesh(new THREE.BoxGeometry(L + 0.01, 0.01, w), material, groups.site, { shadow: false });
-      m.position.set(X((p[0] + q[0]) / 2), gAt((p[0] + q[0]) / 2) + dy, Z((p[1] + q[1]) / 2));
+      m.position.set(X((p[0] + q[0]) / 2), gAt((p[0] + q[0]) / 2) - D0((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) + dy, Z((p[1] + q[1]) / 2));
       m.rotation.y = -Math.atan2(dz, dx);
     }
   };
@@ -669,9 +698,9 @@ const siteLabels = [];
   // Grenzsteine
   SITE.stones.forEach(([x, y]) => {
     const st = addMesh(new THREE.CylinderGeometry(0.07, 0.08, 0.16, 12), M('#d9d4c8'), groups.site);
-    st.position.set(X(x), gAt(x) + 0.07, Z(y));
+    st.position.set(X(x), gAt(x) - D0(x, y) + 0.07, Z(y));
     const cap = addMesh(new THREE.CylinderGeometry(0.071, 0.071, 0.03, 12), ownLine, groups.site, { shadow: false });
-    cap.position.set(X(x), gAt(x) + 0.15, Z(y));
+    cap.position.set(X(x), gAt(x) - D0(x, y) + 0.15, Z(y));
   });
   // Parzellennummern
   const lab = (text, x, y, cls = '') => {
@@ -683,52 +712,27 @@ const siteLabels = [];
   lab('Grundstück 1004/5', cx + 300, cy - 200);
 }
 
-/* ---------- Geländeanstieg im Garten mit Böschung zu den Nachbarn ----------
-   Der Garten steigt ab der Container-Stirnseite (Plan-x 1026) nach hinten an. An der Ostgrenze (zu 1004/4, Plan-y −530)
-   ist er hinten ca. 90 cm höher als das Nachbargrundstück, an der Südgrenze (zu 998) fällt der Unterschied bis zum
-   Beginn des hohen Lärchenzauns (Plan-y 696) auf ca. 30 cm. Die Nachbargrundstücke bleiben, wie sie sind: entlang
-   Ost- und Südgrenze eine Böschung 1 : 1,5, deren Fuß auf der Grundgrenze liegt. Hinter dem hohen Zaun (Süd-Eck und
-   Westseite) fängt der Zaun den Höhenunterschied ab. Rund um Trampolin, Pool und Spielhaus ist der Rasen eben. */
-const TER = { XS: 1026, YE: -530, YF: 696 };
-const rearX = y => y <= 1195 + SITE_SHIFT_Y ? 3667 + SITE_SHIFT_X + (y - (-449 + SITE_SHIFT_Y)) * 29 / 1724 : 3696 + SITE_SHIFT_X;   // Südgrenze (Plan-x)
-const hRear = y => y <= TER.YE ? 0.9 : y >= TER.YF ? 0.3 : 0.9 - 0.6 * (y - TER.YE) / (TER.YF - TER.YE);        // Höhe an der Südgrenze (m)
-const westFenceY = x => 1677 + (x + 29) * (1496 - 1677) / (3398 + 29);                                               // Flucht des Westzauns
-const clamp01 = v => Math.max(0, Math.min(1, v));
-function riseRaw(x, y) {
-  const xr = rearX(y);
-  if (x <= TER.XS || x > xr + 1) return 0;
-  if (y > westFenceY(x) || (y > TER.YF && x > 3393)) return 0;                                                       // hinter dem hohen Zaun: Nachbarniveau
-  const r = clamp01((x - TER.XS) / (xr - TER.XS)) * hRear(y);
-  const w = Math.max(30, 150 * r);                                                                                   // Böschungsbreite 1 : 1,5 (cm)
-  const fE = clamp01((y - TER.YE - 6) / w);                                                                // Fuß knapp neben der Grenzlinie
-  const fS0 = clamp01((xr - x - 6) / w), sMix = clamp01((TER.YF + 60 - y) / 60);
-  return r * fE * (1 - sMix * (1 - fS0));
-}
-// ebene Flächen: Trampolin, Pool, Spielhaus (Höhe aus der Mitte, 1 m Übergang)
-const terFlat = [[2860, -50, 215], [2260, 1170, 220], [3023, 533, 230]].map(([x, y, r]) => ({ x, y, r, h: riseRaw(x, y) }));
-function riseAt(x, y) {
-  let h = riseRaw(x, y);
-  for (const f of terFlat) { const d = Math.hypot(x - f.x, y - f.y); if (d < f.r + 100) h = f.h + (h - f.h) * clamp01((d - f.r) / 100); }
-  return h;
-}
-const tAt = (x, y) => gAt(x) + riseAt(x, y);   // Geländehöhe (m) an Plan-x/y (cm)
+/* ---------- Böschung an Ost- und Südgrenze (siehe Höhenunterschied oben) ---------- */
+const ownInside = (x, y) => { const own = SITE.own; let c = false; for (let i = 0, j = own.length - 1; i < own.length; j = i++) { const [xi, yi] = own[i], [xj, yj] = own[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const terrainAt = (x, y) => gAt(x) - (ownInside(x, y) ? bankAt(x, y) : D0(x, y));   // Geländehöhe (m) an Plan-x/y (cm)
 {
-  const own = SITE.own;
-  const inside = (x, y) => { let c = false; for (let i = 0, j = own.length - 1; i < own.length; j = i++) { const [xi, yi] = own[i], [xj, yj] = own[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const st = 10, x0 = TER.XS, x1 = 3440, y0 = -540, y1 = 1720, nx = Math.round((x1 - x0) / st), ny = Math.round((y1 - y0) / st);
-  const pos = [], col = [], idx = [], vi = new Int32Array((nx + 1) * (ny + 1)).fill(-1);
-  const cLawn = new THREE.Color('#8fae62'), cBank = new THREE.Color('#7c9650'), tmp = new THREE.Color();
+  const st = 10, x0 = TER.XE0 - 20, x1 = 3440, y0 = -540, y1 = TER.YF + 80, nx = Math.round((x1 - x0) / st), ny = Math.round((y1 - y0) / st);
+  const pos = [], col = [], idx = [], vi = new Map();
+  const cLawn = new THREE.Color('#8fae62'), cBank = new THREE.Color('#7b9450'), tmp = new THREE.Color();
+  const H = (x, y) => terrainAt(x, y) + 0.006;
   const v = (i, j) => {
-    const k = j * (nx + 1) + i; if (vi[k] >= 0) return vi[k];
-    const x = x0 + i * st, y = y0 + j * st, h = tAt(x, y) + 0.006;
-    const sl = Math.hypot(riseAt(x + 5, y) - riseAt(x - 5, y), riseAt(x, y + 5) - riseAt(x, y - 5)) / 0.1;   // Neigung (m/m)
+    const k = j * (nx + 1) + i; if (vi.has(k)) return vi.get(k);
+    const x = x0 + i * st, y = y0 + j * st, h = H(x, y);
+    const sl = Math.hypot(H(x + 5, y) - H(x - 5, y), H(x, y + 5) - H(x, y - 5)) / 0.1;
     tmp.copy(cLawn).lerp(cBank, clamp01(sl * 2.5));
-    pos.push(X(x), h, Z(y)); col.push(tmp.r, tmp.g, tmp.b);
-    return vi[k] = pos.length / 3 - 1;
+    pos.push(X(x), h, Z(y)); col.push(tmp.r, tmp.g, tmp.b); vi.set(k, pos.length / 3 - 1);
+    return pos.length / 3 - 1;
   };
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const cx = x0 + (i + 0.5) * st, cy = y0 + (j + 0.5) * st;
-    if (!inside(cx, cy)) continue;
+    const cs = [[x0 + i * st, y0 + j * st], [x0 + (i + 1) * st, y0 + j * st], [x0 + (i + 1) * st, y0 + (j + 1) * st], [x0 + i * st, y0 + (j + 1) * st]];
+    const ins = cs.map(([x, y]) => ownInside(x, y));
+    if (!ins.some(Boolean)) continue;
+    if (ins.every(Boolean) && cs.every(([x, y]) => bankAt(x, y) < 0.0005)) continue;      // ebener Rasen: macht die Rasenfläche
     const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), d = v(i, j + 1);
     idx.push(a, d, b, b, d, c);
   }
@@ -736,8 +740,22 @@ const tAt = (x, y) => gAt(x) + riseAt(x, y);   // Geländehöhe (m) an Plan-x/y 
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  const m = addMesh(g, M('#ffffff', { vertexColors: true, roughness: 1 }), groups.site, { walk: true, shadow: false });
-  m.receiveShadow = true;
+  addMesh(g, M('#ffffff', { vertexColors: true, roughness: 1 }), groups.site, { walk: true, shadow: false });
+  // Erdkante an der Grenze, wo der Garten höher bleibt als der Nachbar (hinter dem hohen Zaun im Süd-Eck und an der Westseite)
+  const sp = [], own = SITE.own, soil = M('#6d5c47', { roughness: 1, side: THREE.DoubleSide });
+  own.forEach((p, i) => {
+    const q = own[(i + 1) % own.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(L / 10);
+    const nx2 = -(q[1] - p[1]) / L, ny2 = (q[0] - p[0]) / L;
+    for (let k = 0; k < n; k++) {
+      const A = [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n], B = [p[0] + (q[0] - p[0]) * (k + 1) / n, p[1] + (q[1] - p[1]) * (k + 1) / n];
+      const top = P => { const s = ownInside(P[0] + nx2 * 3, P[1] + ny2 * 3) ? 1 : -1; return gAt(P[0]) - bankAt(P[0] + s * nx2 * 3, P[1] + s * ny2 * 3) + 0.004; };
+      const bot = P => gAt(P[0]) - D0(P[0], P[1]);
+      const tA = top(A), tB = top(B), bA = bot(A), bB = bot(B);
+      if (tA - bA < 0.01 && tB - bB < 0.01) continue;
+      sp.push(X(A[0]), tA, Z(A[1]), X(A[0]), bA, Z(A[1]), X(B[0]), tB, Z(B[1]), X(B[0]), tB, Z(B[1]), X(A[0]), bA, Z(A[1]), X(B[0]), bB, Z(B[1]));
+    }
+  });
+  if (sp.length) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.computeVertexNormals(); addMesh(sg, soil, groups.site, { shadow: false }); }
 }
 
 /* Lärchenzäune 1,90 m. Unserer zum westlichen Nachbarn (1002/8), ca. 30 cm innerhalb der Grenze,
@@ -1808,7 +1826,7 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
    gelbe Rutsche, rechts daneben eine Treppenleiter in Form eines umgedrehten V über das Dach. */
 {
   const FL = 0.7, EA = 0.1, TOPW = 0.1;                               // Fußboden, Dachunterkante, halbe Firstbrettbreite
-  const g = new THREE.Group(); g.position.set(X(3023), tAt(3023, 533), Z(533)); groups.site.add(g);
+  const g = new THREE.Group(); g.position.set(X(3023), gw(X(3023)), Z(533)); groups.site.add(g);
   const half = 1.85, HL = 1.5, ov = 0.08, thick = 0.035, len = 2 * HL + 2 * ov, a = Math.PI / 4, S2 = Math.SQRT2;
   const RT = EA + half - TOPW;                                        // Höhe der Dachoberkante am Firstbrett
   // Schindeltextur: Reihen quer zum Gefälle, versetzte Schindeln, vergraut
@@ -2007,7 +2025,7 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
 /* Bodentrampolin Salta Premium Ground, rund, ohne Netz, Ø 366 cm, schwarz: in der linken hinteren
    Gartenecke (vom Haus aus gesehen), Oberkante ca. 30 cm über dem Rasen. Lage aus dem Luftbild (Google Maps). */
 {
-  const cx = X(2860), cz = Z(-50), base = tAt(2860, -50), R = 1.83, pw = 0.33, top = 0.30;
+  const cx = X(2860), cz = Z(-50), base = gw(cx), R = 1.83, pw = 0.33, top = 0.30;
   const black = M('#1d1e20', { roughness: 0.85 }), pad = M('#26282b', { roughness: 0.7 });
   // Seitenteil vom Rasen bis unter das Randpolster
   const side = addMesh(new THREE.CylinderGeometry(R, R, top - 0.02, 72, 1, true), pad, groups.site);
@@ -2029,7 +2047,7 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
    Lage aus dem Luftbild (Google Maps): neben dem Holzzaun zum westlichen Nachbarn, ca. 23 m hinter
    der Hausfront zur Straße; die Längsachse läuft parallel zum Zaun (Plan-x). */
 {
-  const cx = X(2260), cz = Z(1170), H = 1.0, base = tAt(2260, 1170), t = 0.03;
+  const cx = X(2260), cz = Z(1170), H = 1.0, base = gw(cx), t = 0.03;
   const r1 = 0.85, r2 = 1.25, len = 4.0, d = len - r1 - r2;          // schmaler / breiter Kreis, Abstand der Mittelpunkte
   const c1 = -len / 2 + r1, c2 = c1 + d;                               // Mittelpunkte entlang der Längsachse (lokal x)
   const al = Math.acos((r2 - r1) / d);                                 // Winkel der Tangenten zwischen den Kreisen
@@ -2189,8 +2207,8 @@ const shelterG = new THREE.Group(); shelterG.userData.toggle = true; groups.site
 {
   const a = SITE.own[9], b = SITE.own[10], x = 400;
   const y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) - 10;   // direkt an der Grenze, knapp beim Nachbarn
-  // Salweide / Strauchweide im Winter: mehrere Stämmlinge aus dem Boden, kahl, Äste fächern rutenartig nach oben auf
-  const cx = X(x), cz = Z(y), base = gAt(x);
+  // Weide im Winter: ein Stamm, der sich in dicke Nebenstämme teilt, kahl, Äste fächern rutenartig nach oben auf
+  const cx = X(x), cz = Z(y), base = terrainAt(x, y);
   const bark = M('#6f685e', { roughness: 0.95 });
   let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const segs = [], up = new THREE.Vector3(0, 1, 0);
@@ -2204,11 +2222,14 @@ const shelterG = new THREE.Group(); shelterG.userData.toggle = true; groups.site
       grow(q.clone().addScaledVector(dir, -len * 0.12 * k), d, len * (0.58 + rnd() * 0.12), rad * 0.62, depth - 1);
     }
   };
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2 + rnd() * 0.6, tilt = 0.18 + rnd() * 0.22, len = 2.2 + rnd() * 0.8;
-    grow(new THREE.Vector3(cx, base, cz), new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), len, 0.075, 4);
+  // ein Stamm (ca. 1,3 m), der sich in 4 dicke Nebenstämme teilt; diese verzweigen sich weiter
+  const trunkTop = new THREE.Vector3(cx, base + 1.3, cz);
+  segs.push([new THREE.Vector3(cx, base, cz), up.clone(), 1.36, 0.15]);
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * Math.PI * 2 + rnd() * 0.8, tilt = 0.28 + rnd() * 0.2;
+    grow(trunkTop.clone().add(new THREE.Vector3(0, rnd() * 0.15, 0)), new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), 1.7 + rnd() * 0.5, 0.095, 4);
   }
-  const cyl = new THREE.CylinderGeometry(0.6, 1, 1, 6); cyl.translate(0, 0.5, 0);
+  const cyl = new THREE.CylinderGeometry(0.65, 1, 1, 7); cyl.translate(0, 0.5, 0);
   const im = new THREE.InstancedMesh(cyl, bark, segs.length), mm = new THREE.Matrix4(), qq = new THREE.Quaternion();
   segs.forEach(([p, d, len, rad], i) => { qq.setFromUnitVectors(up, d); mm.compose(p, qq, new THREE.Vector3(Math.max(rad, 0.006), len, Math.max(rad, 0.006))); im.setMatrixAt(i, mm); });
   im.castShadow = true; im.receiveShadow = true; groups.site.add(im);
