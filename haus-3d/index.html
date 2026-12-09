@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:37</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:40</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2310,15 +2310,34 @@ box(29, 268, 396, 728, 0, 0.004, mat.tile, groups.eg, { walk: true, shadow: fals
   };
   const tex = (w, h, draw, rx, ry) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; };
-  const oakT = tex(380, 400, k => {                                        // 10 Dielen à 19 cm × 2 m, Stöße versetzt
+  const oakT = tex(380, 800, k => {                                        // 10 Dielen à 19 cm × 2 m, Stöße versetzt (Kachel 1,9 × 4 m, 200 px/m)
     const cols = ['#a87d4d', '#9e7446', '#ad8353', '#966d42', '#a47a4b'];          // Eiche geölt, etwas dunkler
+    let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const vfill = (x, y, w, h) => { for (const dy of [-800, 0, 800]) k.fillRect(x, y + dy, w, h); };   // über den Kachelrand hinweg zeichnen
     for (let i = 0; i < 10; i++) {
-      const off = (i * 137) % 400;
-      for (const y0 of [off - 400, off]) { k.fillStyle = cols[(i + (y0 < 0 ? 2 : 0)) % 5]; k.fillRect(i * 38, y0, 38, 400); }
-      k.fillStyle = 'rgba(90,60,30,0.35)'; k.fillRect(i * 38, 0, 1, 400); k.fillRect(i * 38, off, 38, 1);
-      for (let g = 0; g < 14; g++) { k.fillStyle = g % 2 ? 'rgba(70,45,20,0.16)' : 'rgba(255,230,190,0.06)'; k.fillRect(i * 38 + 2 + g * 2.6, 0, 1, 400); }   // gebürstete Struktur
+      const off = Math.floor((i * 137 + 61) % 400), x0 = i * 38;
+      for (let j = 0; j < 2; j++) {
+        const y0 = off + j * 400;
+        k.fillStyle = cols[(i * 3 + j * 2) % 5]; vfill(x0, y0, 38, 400);
+        // feine, unregelmäßige Maserung (kaum sichtbar), keine gleichmäßigen Striche
+        for (let g = 0; g < 7; g++) {
+          let gx = x0 + 3 + r() * 32; const a = 0.025 + r() * 0.035, w = 0.6 + r() * 1.6;
+          k.fillStyle = r() < 0.6 ? `rgba(70,45,20,${a})` : `rgba(255,232,195,${a})`;
+          for (let y = y0; y < y0 + 400; y += 8) { gx += (r() - 0.5) * 0.9; gx = Math.max(x0 + 1, Math.min(x0 + 37 - w, gx)); vfill(gx, y, w, 8); }
+        }
+        // ab und zu ein Ast
+        if (r() < 0.35) {
+          const kx = x0 + 8 + r() * 22, ky = y0 + 40 + r() * 320, rr = 2.5 + r() * 3.5;
+          for (const dy of [-800, 0, 800]) {
+            k.fillStyle = 'rgba(120,85,45,0.45)'; k.beginPath(); k.ellipse(kx, ky + dy, rr * 1.9, rr * 3.2, 0, 0, 7); k.fill();
+            k.fillStyle = 'rgba(52,32,16,0.9)'; k.beginPath(); k.ellipse(kx, ky + dy, rr, rr * 1.5, 0, 0, 7); k.fill();
+          }
+        }
+        k.fillStyle = 'rgba(90,60,30,0.35)'; vfill(x0, y0, 38, 1);                 // Stoß
+      }
+      k.fillStyle = 'rgba(90,60,30,0.35)'; k.fillRect(x0, 0, 1, 800);              // Längsfuge
     }
-  }, 1.9, 2.0);
+  }, 1.9, 4.0);
   planeFloor([[466, 250], [574, 250], [574, 29], [988, 29], [988, 728], [285, 728], [285, 396], [466, 396]], 0.002, M('#ffffff', { map: oakT, roughness: 0.7 }));
   const tileT = tex(256, 256, k => {                                       // 2 × 2 Fliesen à 60 cm, dunkel, schmale Fuge
     k.fillStyle = '#2b2927'; k.fillRect(0, 0, 256, 256);
@@ -3018,7 +3037,7 @@ const bedGroups = SOFAS.map((s, i) => {
 // Kamin (Fang durch beide Geschosse) mit Schwedenofen davor
 F(925, 988, 385, 440, 0, 2.62, mat.inner, eg);
 F(925, 988, 385, 440, 2.96, 5.49, mat.inner, groups.og);
-box(815, 925, 362, 462, 0, 0.015, km.stone, eg, { shadow: false });       // Funkenschutzplatte
+box(815, 925, 362, 462, 0, 0.015, M('#2d2f32', { roughness: 0.45 }), eg, { shadow: false });   // Funkenschutzplatte, dunkel anthrazit
 F(855, 905, 388, 437, 0.02, 1.08, km.stove, eg);                          // Ofenkorpus
 box(853, 855, 395, 430, 0.25, 0.75, M('#15171a', { roughness: 0.15, metalness: 0.4 }), eg, { shadow: false });   // Sichtscheibe, Ofen aus
 box(853, 907, 386, 439, 1.08, 1.12, km.stone, eg);                        // Speckstein-Deckplatte
