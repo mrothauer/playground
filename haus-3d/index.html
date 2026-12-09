@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:32</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:34</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1621,15 +1621,7 @@ box(400, 1026, -330, -9, 2.90, 2.945, M('#5e4a35'), balconyG, { walk: true, shad
 {
   const larch = [M('#9e988e', { roughness: 0.9 }), M('#938d83', { roughness: 0.9 }), M('#a8a297', { roughness: 0.9 })];   // vergraut
   let k = 0;
-  // unter dem Dachvorsprung (die ersten ca. 20 cm an der Hauswand) noch nicht verwittert, mit kurzem Übergang
-  const fresh = [M('#c08a55', { roughness: 0.8 }), M('#b8814f', { roughness: 0.8 }), M('#c7935e', { roughness: 0.8 })];
-  const mid = [M('#b09479', { roughness: 0.85 }), M('#a88c72', { roughness: 0.85 }), M('#b5987c', { roughness: 0.85 })];
-  for (let x = 401; x < 1025; x += 14.5) {
-    const x1 = Math.min(x + 13.5, 1025), i = k++ % 3, j = Math.floor(x) % 3;
-    box(x, x1, -329, -36 - j * 2, 2.945, 2.96, larch[i], balconyG, { shadow: false });
-    box(x, x1, -36 - j * 2, -30 - j, 2.945, 2.96, mid[i], balconyG, { shadow: false });
-    box(x, x1, -30 - j, -10, 2.945, 2.96, fresh[i], balconyG, { shadow: false });
-  }
+  for (let x = 401; x < 1025; x += 14.5) box(x, Math.min(x + 13.5, 1025), -329, -10, 2.945, 2.96, larch[k++ % 3], balconyG, { shadow: false });
 // Holzbank auf dem Balkon: Lehne an der Hauswand, 0,5 m neben der Balkontür (x 881), Blick nach Norden (Plan −y); noch nicht verwittert (Holz hell)
 {
   const bw = M('#c49a62', { roughness: 0.75 }), x0 = 671, x1 = 831, yb = -11, base = 2.96, seat = base + 0.45, g = balconyG;
@@ -2390,6 +2382,17 @@ for (const [band, h0, h1] of [['eg', -0.65, 2.96], ['og', 2.96, EAVE]]) {
   wall('x', 728, 766, -9, 1026, h0, h1, extW.south, mat.facade, g);
   wall('z', -9, 29, 29, 728, h0, h1, extW.west, mat.facade, g);
   wall('z', 988, 1026, 29, 728, h0, h1, extW.east, mat.facade, g);
+}
+/* Außenraffstore vor dem fix verglasten Stiegenfenster ⑧ (Nordwand, x 400–496): Blende oben, seitliche Führungsschienen,
+   Lamellen bis ganz nach unten (heruntergelassen, Lamellen offen gestellt). */
+{
+  const a = 400, b = 496, s0 = 2.96, t0 = 5.185, yo = -9, anth = M('#3a3c3f', { roughness: 0.45, metalness: 0.4 }), g = groups.og;
+  box(a - 6, b + 6, yo - 16, yo, t0, t0 + 0.22, anth, g);                                   // Blende / Raffstorekasten
+  for (const x of [a - 5, b + 2]) box(x, x + 3, yo - 12, yo - 6, s0, t0, anth, g);         // Führungsschienen
+  const lam = new THREE.BoxGeometry((b - a + 4) / 100, 0.004, 0.08);
+  for (let h = s0 + 0.04; h < t0 - 0.02; h += 0.07) {
+    const m = addMesh(lam, anth, g, { shadow: true }); m.position.set(X((a + b) / 2), h, Z(yo - 9)); m.rotation.x = -0.6;
+  }
 }
 // Schwellen in den Außentüren, damit man durchgehen kann
 box(-9, 29, 256.5, 369.5, -0.03, 0, mat.paving, groups.eg, { walk: true, shadow: false });
