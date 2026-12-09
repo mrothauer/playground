@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:34</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:36</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2383,15 +2383,17 @@ for (const [band, h0, h1] of [['eg', -0.65, 2.96], ['og', 2.96, EAVE]]) {
   wall('z', -9, 29, 29, 728, h0, h1, extW.west, mat.facade, g);
   wall('z', 988, 1026, 29, 728, h0, h1, extW.east, mat.facade, g);
 }
-/* Außenraffstore vor dem fix verglasten Stiegenfenster ⑧ (Nordwand, x 400–496): Blende oben, seitliche Führungsschienen,
-   Lamellen bis ganz nach unten (heruntergelassen, Lamellen offen gestellt). */
+/* Außenrollo vor dem fix verglasten Stiegenfenster ⑧ (Nordwand, x 400–496): sitzt innen in der Laibung vor dem Fensterrahmen,
+   Blende oben, seitliche Führungsschienen, ganz heruntergelassen. Silberne Lamellen mit Abstand, so gekippt, dass Licht,
+   aber keine direkte Sonne hereinkommt. */
 {
-  const a = 400, b = 496, s0 = 2.96, t0 = 5.185, yo = -9, anth = M('#3a3c3f', { roughness: 0.45, metalness: 0.4 }), g = groups.og;
-  box(a - 6, b + 6, yo - 16, yo, t0, t0 + 0.22, anth, g);                                   // Blende / Raffstorekasten
-  for (const x of [a - 5, b + 2]) box(x, x + 3, yo - 12, yo - 6, s0, t0, anth, g);         // Führungsschienen
-  const lam = new THREE.BoxGeometry((b - a + 4) / 100, 0.004, 0.08);
-  for (let h = s0 + 0.04; h < t0 - 0.02; h += 0.07) {
-    const m = addMesh(lam, anth, g, { shadow: true }); m.position.set(X((a + b) / 2), h, Z(yo - 9)); m.rotation.x = -0.6;
+  const a = 400, b = 496, s0 = 2.96, t0 = 5.185, g = groups.og, yc = -2;                    // yc: Mitte in der Laibung (Außenkante −9, Rahmen ab 6)
+  const silver = M('#c4c7ca', { roughness: 0.35, metalness: 0.7 }), frame = M('#a9acaf', { roughness: 0.4, metalness: 0.6 });
+  box(a, b, -8, 5, t0 - 0.14, t0, frame, g);                                                // Blende oben in der Laibung
+  for (const x of [a, b - 3]) box(x, x + 3, yc - 4, yc + 4, s0, t0 - 0.14, frame, g);      // Führungsschienen
+  const lam = new THREE.BoxGeometry((b - a - 5) / 100, 0.003, 0.08);
+  for (let h = s0 + 0.06; h < t0 - 0.17; h += 0.11) {
+    const m = addMesh(lam, silver, g); m.position.set(X((a + b) / 2), h, Z(yc)); m.rotation.x = 0.75;   // außen nach unten gekippt
   }
 }
 // Schwellen in den Außentüren, damit man durchgehen kann
