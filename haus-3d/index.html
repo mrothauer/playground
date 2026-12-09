@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:25</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:27</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -983,6 +983,49 @@ function driftGate(A, B, parent, g0 = GN) {
     const c = addMesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), mat.rail, groups.site, { collide: true, shadow: false });
     c.position.set(X(pts[i][0]), GN + 0.5, Z(pts[i][1])); c.scale.set(0.5, 1, 0.5); c.visible = false;
   }
+}
+
+/* Lagerplatz des Nachbarn (1004/4) hinter seinem Zaun: ca. 3 m weiter östlich (Plan −y) eine zweite Reihe Steher,
+   dazwischen mit schwarzer Folie überdacht (Gefälle vom Zaun weg), Boden mit Betonplatten 50 × 50 cm. Über die ganze Zaunlänge. */
+{
+  const yF = -570, yO = -870, xA = -1865, xB = -79;                     // Zaunflucht, äußere Steherreihe, Anfang (Spitz) / Ende (Hausvorderkante)
+  const base = x => gAt(x) - D0(x, -720);
+  const wood = M('#8e6a45', { roughness: 0.85 });
+  // Betonplatten 50 × 50 mit Fugen (Textur: 1 Platte je Kachel)
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g2 = c.getContext('2d'); g2.fillStyle = '#5f5d59'; g2.fillRect(0, 0, 128, 128);
+  g2.fillStyle = '#a9a59d'; g2.fillRect(2, 2, 124, 124);
+  for (let i = 0; i < 500; i++) { const v = 150 + Math.random() * 40; g2.fillStyle = `rgba(${v},${v - 3},${v - 8},0.35)`; g2.fillRect(2 + Math.random() * 122, 2 + Math.random() * 122, 2, 2); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const L = (xB - xA) / 100, Wd = (yF - yO) / 100;
+  tex.repeat.set(L / 0.5, Wd / 0.5);
+  const slab = addMesh(new THREE.PlaneGeometry(L, Wd), M('#ffffff', { map: tex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3 }), groups.site, { walk: true, shadow: false });
+  slab.rotation.x = -Math.PI / 2; slab.position.set(X((xA + xB) / 2), base((xA + xB) / 2) + 0.03, Z((yF + yO) / 2));
+  box(xA, xB, yO, yF, gAt(xA) - 0.1, base(xA) + 0.025, M('#8c8983', { roughness: 0.95 }), groups.site, { shadow: false });   // Plattenrand/Unterbau
+  // Steher alle ca. 2 m: Zaunseite 2,15 m hoch, außen 1,95 m (Gefälle vom Zaun weg)
+  const n = Math.round((xB - xA) / 200), hIn = 2.15, hOut = 1.95;
+  const roofH = y => hIn + (hOut - hIn) * (yF - y) / (yF - yO);
+  for (let i = 0; i <= n; i++) {
+    const x = xA + (xB - xA) * i / n;
+    box(x - 4.5, x + 4.5, yF - 14, yF - 5, base(x), base(x) + hIn, wood, groups.site, { collide: true });
+    box(x - 4.5, x + 4.5, yO - 4.5, yO + 4.5, base(x), base(x) + hOut, wood, groups.site, { collide: true });
+    // Sparren quer, liegt auf den Pfetten
+    const s = addMesh(new THREE.BoxGeometry(0.06, 0.1, (yF - yO + 30) / 100 / Math.cos(Math.atan((hIn - hOut) / Wd))), wood, groups.site);
+    s.position.set(X(x), base(x) + (hIn + hOut) / 2 + 0.17, Z((yF + yO) / 2)); s.rotation.x = -Math.atan((hIn - hOut) / Wd);
+  }
+  // Pfetten längs auf beiden Steherreihen
+  box(xA - 10, xB + 10, yF - 15, yF - 4, base(xA) + hIn, base(xA) + hIn + 0.12, wood, groups.site);
+  box(xA - 10, xB + 10, yO - 5.5, yO + 5.5, base(xA) + hOut, base(xA) + hOut + 0.12, wood, groups.site);
+  // schwarze Folie, zwischen den Sparren leicht durchhängend, 15 cm Überstand
+  const fx = 2 * n * 6, fy = 12, pg = new THREE.PlaneGeometry(1, 1, fx, fy), p = pg.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5;                       // u entlang x, v quer (0 = Zaun, 1 = außen)
+    const x = xA - 15 + (xB - xA + 30) * u, y = yF + 15 - (yF - yO + 30) * v;
+    const sag = 0.035 * Math.sin(Math.PI * ((u * n) % 1)) * Math.sin(Math.PI * Math.min(1, Math.max(0, v)));
+    p.setXYZ(i, X(x), base(x) + roofH(y) + 0.225 - sag, Z(y));
+  }
+  pg.computeVertexNormals();
+  addMesh(pg, M('#141517', { roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide }), groups.site);
 }
 
 /* Zweiter Schwemmholzzaun vorne beim Nordost-Spitz: beginnt in der Ecke am Zaun des Nachbarn (1004/4),
