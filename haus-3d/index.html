@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:27</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:29</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -497,27 +497,29 @@ const gw = Xw => gAt(Xw * 100 + 508.5);                                         
 /* Höhenunterschied zur Umgebung: Unser Garten ist eben; das Gelände rundherum fällt leicht ab. An der Ostgrenze (zu 1004/4)
    liegt der Nachbar hinten ca. 90 cm tiefer, nach vorne bis zum Beginn seines Zauns (Höhe Eingangsstiege, Plan-x −80) auf 0.
    An der Südgrenze (zu 998) von 90 cm bis zum Beginn des hohen Zauns (Plan-y 696) auf ca. 30 cm; dahinter fängt der Zaun
-   die 30 cm ab. Auf unserer Seite gleicht eine Böschung den Unterschied aus: Fuß auf der Grundgrenze, Oberkante parallel dazu 1,35 m weiter
-   innen (hinten 1 : 1,5, nach vorne flacher). Vor dem Container (Plan-x < 400) ist auch die Böschung geschottert. */
-const TER = { XE0: -80, YE: -529, YF: 696, YC: 1524, W: 135 };   // W: Böschungsbreite, Oberkante parallel zur Grenze
+   die 30 cm ab. Auf unserer Seite gleicht eine Böschung den Unterschied aus: Fuß auf der Grundgrenze, Oberkante parallel dazu 1,10 m weiter
+   innen, beim Schotter und neben dem Container nur 0,50 m. Vor dem Container (Plan-x < 400) ist auch die Böschung geschottert. */
+const TER = { XE0: -80, YE: -529, YF: 696, YC: 1524, W: 110, WN: 50 };   // Böschungsbreite: Garten 1,10 m, beim Schotter und neben dem Container 0,50 m; Oberkante parallel zur Grenze
 const siteMats = {};
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const rearX = y => y <= 1115 ? 3397 + (y + 529) * 29 / 1644 : 3426;                    // Südgrenze (Plan-x)
 const aE = x => clamp01((x - TER.XE0) / (3397 - TER.XE0));
 const hS = y => y <= TER.YE ? 0.9 : y <= TER.YF ? 0.9 - 0.6 * (y - TER.YE) / (TER.YF - TER.YE) : y <= TER.YC ? 0.3 : 0.3 * clamp01(1 - (y - TER.YC) / 200);
 const D0 = (x, y) => aE(x) * hS(y);                                                     // wie viel tiefer die Umgebung liegt (m)
+const wEast = x => x <= 1026 ? TER.WN : x >= 1126 ? TER.W : TER.WN + (TER.W - TER.WN) * (x - 1026) / 100;   // neben dem Container ca. 1,5 m ebener Grund
 const dSouth = y => hS(Math.min(y, TER.YF)) * clamp01((TER.YF + 60 - y) / 60);           // Höhe der Südböschung (m), endet am hohen Zaun
 function bankAt(x, y) {                                                                 // wie viel die Böschung unter dem Gartenniveau liegt (m)
-  const bE = x >= TER.XE0 ? D0(x, TER.YE) * (1 - clamp01((y - TER.YE - 6) / TER.W)) : 0;
+  const bE = x >= TER.XE0 ? D0(x, TER.YE) * (1 - clamp01((y - TER.YE - 6) / wEast(x))) : 0;
   const bS = dSouth(y) * (1 - clamp01((rearX(y) - x - 6) / TER.W));
   return Math.max(bE, bS);
 }
 // Rasenfläche ohne Böschung: Ost- und Südkante um die Böschungsbreite nach innen versetzt
 function lawnPolygon(own) {
-  const yI = TER.YE + 6 + TER.W, xI = y => rearX(y) - 6 - TER.W;
+  const xI = y => rearX(y) - 6 - TER.W, yC = TER.YE + 6 + TER.W;
   const pts = own.slice(0, 10);
-  pts.push([TER.XE0, -530], [TER.XE0, yI]);
-  for (let yi = yI; yi < TER.YF + 60; yi += 20) pts.push([xI(yi), yi]);
+  pts.push([TER.XE0, -530]);
+  for (let x = TER.XE0; x < xI(yC); x += 20) pts.push([x, TER.YE + 6 + wEast(x)]);
+  for (let yi = yC; yi < TER.YF + 60; yi += 20) pts.push([xI(yi), yi]);
   pts.push([xI(TER.YF + 60), TER.YF + 60], [rearX(TER.YF + 60), TER.YF + 60], own[11]);
   return pts;
 }
@@ -609,7 +611,7 @@ const siteLabels = [];
       roadEdge.push(edge[i]);
     }
     const eastY = SITE.own[9][1] + (SITE.own[10][1] - SITE.own[9][1]) * (400 - SITE.own[9][0]) / (SITE.own[10][0] - SITE.own[9][0]);
-    const gravel = [[400, TER.YE + 6 + TER.W], [TER.XE0, TER.YE + 6 + TER.W], [TER.XE0, -530], ...roadEdge, cut, [-159, 240], [-9, 240], [-9, -9], [400, -9]];
+    const gravel = [[400, TER.YE + 6 + TER.WN], [TER.XE0, TER.YE + 6 + TER.WN], [TER.XE0, -530], ...roadEdge, cut, [-159, 240], [-9, 240], [-9, -9], [400, -9]];
     siteMats.gravel = M('#ffffff', { map: tex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
     flat(gravel, 0.007, siteMats.gravel);
     /* Schotter auch jenseits des Nachbarzauns (Grundstück 1004/4): ca. 4 m breit über die ganze Zaunlänge,
