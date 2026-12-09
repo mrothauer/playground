@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:31</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:32</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1621,7 +1621,15 @@ box(400, 1026, -330, -9, 2.90, 2.945, M('#5e4a35'), balconyG, { walk: true, shad
 {
   const larch = [M('#9e988e', { roughness: 0.9 }), M('#938d83', { roughness: 0.9 }), M('#a8a297', { roughness: 0.9 })];   // vergraut
   let k = 0;
-  for (let x = 401; x < 1025; x += 14.5) box(x, Math.min(x + 13.5, 1025), -329, -10, 2.945, 2.96, larch[k++ % 3], balconyG, { shadow: false });
+  // unter dem Dachvorsprung (die ersten ca. 20 cm an der Hauswand) noch nicht verwittert, mit kurzem Übergang
+  const fresh = [M('#c08a55', { roughness: 0.8 }), M('#b8814f', { roughness: 0.8 }), M('#c7935e', { roughness: 0.8 })];
+  const mid = [M('#b09479', { roughness: 0.85 }), M('#a88c72', { roughness: 0.85 }), M('#b5987c', { roughness: 0.85 })];
+  for (let x = 401; x < 1025; x += 14.5) {
+    const x1 = Math.min(x + 13.5, 1025), i = k++ % 3, j = Math.floor(x) % 3;
+    box(x, x1, -329, -36 - j * 2, 2.945, 2.96, larch[i], balconyG, { shadow: false });
+    box(x, x1, -36 - j * 2, -30 - j, 2.945, 2.96, mid[i], balconyG, { shadow: false });
+    box(x, x1, -30 - j, -10, 2.945, 2.96, fresh[i], balconyG, { shadow: false });
+  }
 // Holzbank auf dem Balkon: Lehne an der Hauswand, 0,5 m neben der Balkontür (x 881), Blick nach Norden (Plan −y); noch nicht verwittert (Holz hell)
 {
   const bw = M('#c49a62', { roughness: 0.75 }), x0 = 671, x1 = 831, yb = -11, base = 2.96, seat = base + 0.45, g = balconyG;
@@ -1655,9 +1663,9 @@ const railWood = M('#8d877d', { roughness: 0.9 });   // vergraut
 function woodRailing(x0, x1, y0, y1) {
   const h0 = 2.96, h1 = 3.96, alongX = Math.abs(x1 - x0) > Math.abs(y1 - y0);
   const len = (alongX ? x1 - x0 : y1 - y0) / 100;
-  const tex = bambooTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 1.2, 1);
-  const panel = alongX ? box(x0, x1, (y0 + y1) / 2 - 1, (y0 + y1) / 2 + 1, h0 + 0.06, h1 - 0.08, M('#ffffff', { map: tex, roughness: 0.85 }), balconyG, { collide: true })
-                       : box((x0 + x1) / 2 - 1, (x0 + x1) / 2 + 1, y0, y1, h0 + 0.06, h1 - 0.08, M('#ffffff', { map: tex, roughness: 0.85 }), balconyG, { collide: true });
+  const tex = bambooTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 1.2, 1);   // Bambus endet 15 cm unter dem Handlauf
+  const panel = alongX ? box(x0, x1, (y0 + y1) / 2 - 1, (y0 + y1) / 2 + 1, h0 + 0.06, h1 - 0.20, M('#ffffff', { map: tex, roughness: 0.85 }), balconyG, { collide: true })
+                       : box((x0 + x1) / 2 - 1, (x0 + x1) / 2 + 1, y0, y1, h0 + 0.06, h1 - 0.20, M('#ffffff', { map: tex, roughness: 0.85 }), balconyG, { collide: true });
   if (!alongX) panel.rotation.y = 0;
   box(x0 - 2, x1 + 2, y0 - 2, y1 + 2, h1 - 0.05, h1, railWood, balconyG, { collide: true });        // Handlauf
   box(x0, x1, y0, y1, h0 + 0.03, h0 + 0.07, railWood, balconyG);                                      // Unterholm
