@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 10.12.2026, 15:46</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 10.12.2026, 15:47</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1869,14 +1869,14 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
   }
 }
 
-/* Nur-Dach-Haus im Garten: ca. 2,4 m von der südlichen Grundgrenze und ca. 2,5 m westlich des Trampolins.
+/* Nur-Dach-Haus im Garten: ca. 3,4 m von der südlichen Grundgrenze (1 m Richtung Haus versetzt) und ca. 2,5 m westlich des Trampolins.
    ca. 3,7 × 3 m, Dach 45° mit Lärchenschindeln (vergraut), endet ca. 10 cm über dem Rasen; am First ein 20 cm
    breites waagrechtes Brett (oben nicht spitz), First ca. 1,9 m hoch (so hoch wie der Zaun). Innen ein Podest auf 4 Stelzen, Fußboden ca. 70 cm über
    dem Rasen. Eingang im Giebel Richtung Osten (im Modell Plan −y). Auf der Nordseite (Plan −x) links eine
    gelbe Rutsche, rechts daneben eine Treppenleiter in Form eines umgedrehten V über das Dach. */
 {
   const FL = 0.7, EA = 0.1, TOPW = 0.1;                               // Fußboden, Dachunterkante, halbe Firstbrettbreite
-  const g = new THREE.Group(); g.position.set(X(3023), gw(X(3023)), Z(533)); groups.site.add(g);
+  const g = new THREE.Group(); g.position.set(X(2923), gw(X(2923)), Z(533)); groups.site.add(g);
   const half = 1.85, HL = 1.5, ov = 0.08, thick = 0.035, len = 2 * HL + 2 * ov, a = Math.PI / 4, S2 = Math.SQRT2;
   const RT = EA + half - TOPW;                                        // Höhe der Dachoberkante am Firstbrett
   // Schindeltextur: Reihen quer zum Gefälle, versetzte Schindeln, vergraut
@@ -2075,7 +2075,7 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
 /* Bodentrampolin Salta Premium Ground, rund, ohne Netz, Ø 366 cm, schwarz: in der linken hinteren
    Gartenecke (vom Haus aus gesehen), Oberkante ca. 30 cm über dem Rasen. Lage aus dem Luftbild (Google Maps). */
 {
-  const cx = X(2860), cz = Z(-50), base = gw(cx), R = 1.83, pw = 0.33, top = 0.30;
+  const cx = X(2760), cz = Z(-50), base = gw(cx), R = 1.83, pw = 0.33, top = 0.30;
   const black = M('#1d1e20', { roughness: 0.85 }), pad = M('#26282b', { roughness: 0.7 });
   // Seitenteil vom Rasen bis unter das Randpolster
   const side = addMesh(new THREE.CylinderGeometry(R, R, top - 0.02, 72, 1, true), pad, groups.site);
