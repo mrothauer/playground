@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 09.12.2026, 17:45</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 10.12.2026, 15:46</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1018,13 +1018,13 @@ function driftGate(A, B, parent, g0 = GN) {
   // Pfetten längs auf beiden Steherreihen
   box(xA - 10, xB + 10, yF - 15, yF - 4, base(xA) + hIn, base(xA) + hIn + 0.12, wood, groups.site);
   box(xA - 10, xB + 10, yO - 5.5, yO + 5.5, base(xA) + hOut, base(xA) + hOut + 0.12, wood, groups.site);
-  // schwarze Folie, zwischen den Sparren leicht durchhängend, 15 cm Überstand
+  // schwarze Folie, zwischen den Sparren leicht durchhängend, 15 cm Überstand, 3,5 cm über den Sparren (kein Durchschimmern)
   const fx = 2 * n * 6, fy = 12, pg = new THREE.PlaneGeometry(1, 1, fx, fy), p = pg.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5;                       // u entlang x, v quer (0 = Zaun, 1 = außen)
     const x = xA - 15 + (xB - xA + 30) * u, y = yF + 15 - (yF - yO + 30) * v;
     const sag = 0.035 * Math.sin(Math.PI * ((u * n) % 1)) * Math.sin(Math.PI * Math.min(1, Math.max(0, v)));
-    p.setXYZ(i, X(x), base(x) + roofH(y) + 0.225 - sag, Z(y));
+    p.setXYZ(i, X(x), base(x) + roofH(y) + 0.26 - sag, Z(y));
   }
   pg.computeVertexNormals();
   addMesh(pg, M('#141517', { roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide }), groups.site);
@@ -3944,7 +3944,7 @@ document.getElementById('tLabels').addEventListener('click', e => {
   e.currentTarget.setAttribute('aria-pressed', String(showSiteLabels));
   if (!walking) siteLabels.forEach(l => l.visible = showSiteLabels);
 });
-showCarport(5);                                    // Startansicht: Variante 1b mit Autos
+showCarport(0);                                    // Startansicht: Ist-Zustand ohne Carport
 carport.cars.visible = true; document.getElementById('tCars').setAttribute('aria-pressed', 'true');
 document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => jump(b.dataset.jump)));
 document.getElementById('toggle').addEventListener('click', e => {
