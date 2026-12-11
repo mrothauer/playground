@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:51</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:52</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1687,9 +1687,10 @@ woodRailing(400, 404, -330, -9);
 
 // Terrasse (L-Form Ost/Süd) mit Überdachung
 /* Ostseite 3,50 m tief ab Hauswand, Südseite wie in den Ansichten (ohne Dach).
-   Dach nur über dem Ostteil: schwarz, 10° Gefälle von der Hauswand weg, Glasfelder über Fenster ② und Terrassentür ③. */
+   Dach nur über dem Ostteil: schwarz, ca. 12° Gefälle von der Hauswand weg, Glasfelder über Fenster ② und Terrassentür ③. */
 // TS: Pergola reicht bis an den Rand der 3,50 m breiten West-Terrasse
-const TD = 350, TS = 350, tAng = THREE.MathUtils.degToRad(10), tTan = Math.tan(tAng), tWall = 2.95;
+// Terrassendach und Vordach bilden eine Fläche: an der Wand 15 cm höher als früher (3,10), Traufe unverändert (≈ 2,33) → ca. 12,4°
+const TD = 350, TS = 350, tWall = 3.10, tTan = (3.10 - (2.95 - Math.tan(THREE.MathUtils.degToRad(10)) * 3.5)) / 3.5, tAng = Math.atan(tTan);
 const tBlack = M('#1c1d1f', { roughness: 0.5 });
 const spruce = M('#a39d92', { roughness: 0.85 });   // Pergola-Fichte, vergraut
 const tGlass = new THREE.MeshStandardMaterial({ color: '#b9d3e2', transparent: true, opacity: 0.32, roughness: 0.05, depthWrite: false });
@@ -1787,9 +1788,9 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
   const eave = tWall - tTan * TD / 100;
   box(x1 - 14, x1, -9, 766 + TS, eave - 0.36, eave - 0.14, spruce, groups.roof);
   box(x1 - 2, x1 + 2, -9, 766 + TS, eave - 0.14, eave + 0.02, tBlack, groups.roof);   // schwarze Abschlussleiste
-  // Vordach vor der Containertür: gleiche Neigung wie das Terrassendach, aber ca. 15 cm höher; es steht über den
+  // Vordach vor der Containertür: in einer Fläche mit dem Terrassendach (ohne Stufe); es steht über den
   // Container zurück bis dicht ans (eingerückte) Balkongeländer (x 996)
-  const topAt = x => tWall + 0.15 - tTan * (x - 1026) / 100;
+  const topAt = x => tWall - tTan * (x - 1026) / 100;
   // ragt ca. 1,5 m vom Container weg
   const vx = 1026 + 150, vEave = topAt(vx), vx0 = 999;
   tiltPanel(vx0, vx, -270, -9, 'east', topAt(vx0), 0.1, tBlack);
