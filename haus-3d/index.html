@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:50</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:51</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2102,9 +2102,9 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
     }
   };
   const greens = ['#4a6a33', '#557a3a', '#3f5e2c', '#5f8240'].map(col);
-  shrub(3300, -390, 3.4, 2.2, ['#3f5c2e', '#4a6935', '#536f39'].map(col), { stems: 6, stemR: 0.05, lift: 0.6 });                    // Hollerbusch
-  shrub(3305, -130, 2.1, 1.9, ['#566f37', '#4d6632', '#61793e'].map(col), { stems: 5, fruit: { n: 45, s: 0.022, c: [col('#b3261e'), col('#c8361f'), col('#9e2418')] } });   // Hagebutte
-  [[3310, 110, 1.5, 0.9], [3305, 270, 1.2, 0.8], [3312, 420, 1.6, 0.9], [3305, 560, 1.1, 0.8], [3310, 640, 1.0, 0.7]]
+  shrub(3330, -398, 3.4, 2.2, ['#3f5c2e', '#4a6935', '#536f39'].map(col), { stems: 6, stemR: 0.05, lift: 0.6 });                    // Hollerbusch
+  shrub(3336, -130, 2.1, 1.9, ['#566f37', '#4d6632', '#61793e'].map(col), { stems: 5, fruit: { n: 45, s: 0.022, c: [col('#b3261e'), col('#c8361f'), col('#9e2418')] } });   // Hagebutte
+  [[3340, 110, 1.5, 0.9], [3338, 270, 1.2, 0.8], [3342, 420, 1.6, 0.9], [3340, 560, 1.1, 0.8], [3342, 640, 1.0, 0.7]]
     .forEach(([x, y, h, w]) => shrub(x, y, h, w, greens, { stems: 2 }));
   // Apfelbaumhecke: 15 Bäumchen auf ca. 10 m, schlanker Stamm bis ca. 0,7 m, schmale Krone
   for (let i = 0; i < 15; i++) {
