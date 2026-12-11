@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:52</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:54</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1632,6 +1632,14 @@ box(400, 1026, -330, -9, 2.90, 2.945, M('#5e4a35'), balconyG, { walk: true, shad
     rbox(x, x + 5, yb - 54, yb, seat - 0.12, seat - 0.05, bw, g, 0.006, {});
   }
   rbox(x0, x1, yb - 9.4, yb - 7, base + 0.61, base + 0.78, bw, g, 0.006, {});
+}
+// selbstgebautes Tischchen vor der Bank: Lärche vergraut, Platte aus schmalen Brettern mit Abstand, 80 × 50 cm, 45 cm hoch
+{
+  const lw = M('#8d877d', { roughness: 0.9 }), g = balconyG, base = 2.96, top = base + 0.45, x0 = 711, x1 = 791, y0 = -155, y1 = -105;
+  for (let i = 0; i < 6; i++) rbox(x0, x1, y0 + i * 8.5, y0 + i * 8.5 + 7, top - 0.025, top, lw, g, 0.004, {});    // Bretter 7 cm, 1,5 cm Fuge
+  for (const x of [x0 + 4, x1 - 9]) for (const y of [y0 + 3, y1 - 8]) rbox(x, x + 5, y, y + 5, base, top - 0.025, lw, g, 0.004);   // Beine
+  for (const y of [y0 + 3, y1 - 8]) rbox(x0 + 4, x1 - 4, y, y + 5, top - 0.1, top - 0.025, lw, g, 0.004, {});               // Zarge längs
+  for (const x of [x0 + 4, x1 - 9]) rbox(x, x + 5, y0 + 3, y1 - 3, top - 0.1, top - 0.025, lw, g, 0.004, {});               // Zarge quer
 }
 }
 // Holzgeländer mit Bambus-Sichtschutz
