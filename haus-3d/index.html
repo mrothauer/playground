@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:54</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:56</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1633,13 +1633,18 @@ box(400, 1026, -330, -9, 2.90, 2.945, M('#5e4a35'), balconyG, { walk: true, shad
   }
   rbox(x0, x1, yb - 9.4, yb - 7, base + 0.61, base + 0.78, bw, g, 0.006, {});
 }
-// selbstgebautes Tischchen vor der Bank: Lärche vergraut, Platte aus schmalen Brettern mit Abstand, 80 × 50 cm, 45 cm hoch
+// selbstgebautes Tischchen vor der Bank: Lärche vergraut, quadratisch 50 × 50 cm, 45 cm hoch; Platte aus 8 schmalen Brettern
+// (5 cm) mit Abstand; die Beine sind 5 cm über dem Boden ringsum mit Leisten verbunden
 {
-  const lw = M('#8d877d', { roughness: 0.9 }), g = balconyG, base = 2.96, top = base + 0.45, x0 = 711, x1 = 791, y0 = -155, y1 = -105;
-  for (let i = 0; i < 6; i++) rbox(x0, x1, y0 + i * 8.5, y0 + i * 8.5 + 7, top - 0.025, top, lw, g, 0.004, {});    // Bretter 7 cm, 1,5 cm Fuge
-  for (const x of [x0 + 4, x1 - 9]) for (const y of [y0 + 3, y1 - 8]) rbox(x, x + 5, y, y + 5, base, top - 0.025, lw, g, 0.004);   // Beine
-  for (const y of [y0 + 3, y1 - 8]) rbox(x0 + 4, x1 - 4, y, y + 5, top - 0.1, top - 0.025, lw, g, 0.004, {});               // Zarge längs
-  for (const x of [x0 + 4, x1 - 9]) rbox(x, x + 5, y0 + 3, y1 - 3, top - 0.1, top - 0.025, lw, g, 0.004, {});               // Zarge quer
+  const lw = M('#8d877d', { roughness: 0.9 }), g = balconyG, base = 2.96, top = base + 0.45, x0 = 726, x1 = 776, y0 = -150, y1 = -100;
+  const pitch = (y1 - y0 - 5) / 7;
+  for (let i = 0; i < 8; i++) rbox(x0, x1, y0 + i * pitch, y0 + i * pitch + 5, top - 0.022, top, lw, g, 0.004, {});
+  const L = [x0 + 3, x1 - 7], Y = [y0 + 3, y1 - 7];                                              // Beine 4 × 4
+  for (const x of L) for (const y of Y) rbox(x, x + 4, y, y + 4, base, top - 0.022, lw, g, 0.004);
+  for (const h of [[top - 0.09, top - 0.022], [base + 0.05, base + 0.08]]) {                         // Zarge oben, Leisten unten (5 cm über dem Boden)
+    for (const y of Y) rbox(x0 + 3, x1 - 3, y + 0.5, y + 3.5, h[0], h[1], lw, g, 0.004, {});
+    for (const x of L) rbox(x + 0.5, x + 3.5, y0 + 3, y1 - 3, h[0], h[1], lw, g, 0.004, {});
+  }
 }
 }
 // Holzgeländer mit Bambus-Sichtschutz
