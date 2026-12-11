@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:46</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:48</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -1680,8 +1680,9 @@ const railing = (x0, x1, y0, y1, h0, h1, group) => {
   const c = box(x0, x1, y0, y1, h0, h1, mat.rail, group, { collide: true });
   c.visible = false;
 };
-woodRailing(404, 1022, -330, -326);
-woodRailing(1022, 1026, -330, -9);
+// Südseite ca. 30 cm nach innen (Norden) versetzt, weil das Dach dort übersteht; die Dielen reichen weiter bis x 1025
+woodRailing(404, 992, -330, -326);
+woodRailing(992, 996, -330, -9);
 woodRailing(400, 404, -330, -9);
 
 // Terrasse (L-Form Ost/Süd) mit Überdachung
