@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 10.12.2026, 15:51</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 11.12.2026, 16:46</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -2070,6 +2070,57 @@ function tiltPanel(x0, x1, y0, y1, dir, top, thick, material, shadow = true) {
   }
   const col = addMesh(new THREE.BoxGeometry(2 * half, RT, 2 * HL), mat.rail, groups.site, { collide: true, shadow: false });
   col.position.set(g.position.x, g.position.y + RT / 2, g.position.z); col.visible = false;
+}
+
+/* Sträucher in der hinteren Gartenecke beim Trampolin: Hollerbusch in der Ecke, westlich daneben ein großer Hagebuttenstrauch,
+   dann kleinere Sträucher entlang der Südgrenze bis ca. 1 m vor den hohen Zaun (Plan-y 696). Vom Holler Richtung Norden
+   (Plan −x) eine ca. 10 m lange Apfelbaumhecke mit 15 kleinen Apfelbäumchen entlang der Ostgrenze. */
+{
+  let sd = 4242; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const blobGeo = new THREE.IcosahedronGeometry(1, 2);
+  { const p = blobGeo.attributes.position; for (let i = 0; i < p.count; i++) { const f = 0.82 + r() * 0.3; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } blobGeo.computeVertexNormals(); }
+  const blobs = [], fruits = [], stems = [];
+  const col = c => new THREE.Color(c);
+  // Laubklumpen in einem Ellipsoid (Plan-cm, Höhen in m)
+  const shrub = (x, y, h, w, cols, opt = {}) => {
+    const n = Math.round(10 + w * h * 9), cx = X(x), cz = Z(y), b0 = gw(cx), lift = opt.lift ?? 0.15;
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * w / 2 * 0.8, hy = lift + 0.18 + r() * (h - lift - 0.3);
+      const shrink = 1 - Math.pow((hy - h / 2) / (h / 2), 2) * 0.55;                 // oben und unten schmäler
+      const s = (0.22 + r() * 0.2) * Math.min(1.4, Math.max(0.7, w / 2));
+      blobs.push([cx + Math.cos(a) * rr * shrink, b0 + hy, cz + Math.sin(a) * rr * shrink, s, cols[Math.floor(r() * cols.length)]]);
+    }
+    if (opt.fruit) for (let i = 0; i < opt.fruit.n; i++) {
+      const a = r() * Math.PI * 2, hy = lift + 0.3 + r() * (h - lift - 0.45), sh = 1 - Math.pow((hy - h / 2) / (h / 2), 2) * 0.55, rr = w / 2 * 0.8 * sh + 0.12;
+      fruits.push([cx + Math.cos(a) * rr, b0 + hy, cz + Math.sin(a) * rr, opt.fruit.s, opt.fruit.c[i % opt.fruit.c.length]]);
+    }
+    for (let i = 0; i < (opt.stems ?? 3); i++) {
+      const a = r() * Math.PI * 2, t = 0.1 + r() * 0.25;
+      stems.push([cx, b0, cz, new THREE.Vector3(Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)), h * 0.55, opt.stemR ?? 0.025]);
+    }
+  };
+  const greens = ['#4a6a33', '#557a3a', '#3f5e2c', '#5f8240'].map(col);
+  shrub(3250, -390, 3.6, 3.0, ['#3f5c2e', '#4a6935', '#536f39'].map(col), { stems: 6, stemR: 0.05, lift: 0.6 });                    // Hollerbusch
+  shrub(3240, -110, 2.3, 3.2, ['#566f37', '#4d6632', '#61793e'].map(col), { stems: 5, fruit: { n: 70, s: 0.022, c: [col('#b3261e'), col('#c8361f'), col('#9e2418')] } });   // Hagebutte
+  [[3230, 140, 1.6, 1.6], [3245, 290, 1.3, 1.4], [3225, 420, 1.8, 1.7], [3245, 560, 1.2, 1.3], [3235, 640, 1.0, 1.0]]
+    .forEach(([x, y, h, w]) => shrub(x, y, h, w, greens, { stems: 2 }));
+  // Apfelbaumhecke: 15 Bäumchen auf ca. 10 m, schlanker Stamm bis ca. 0,7 m, schmale Krone
+  for (let i = 0; i < 15; i++) {
+    const x = 3110 - i * 1000 / 14 + (r() - 0.5) * 8, y = -392 + (r() - 0.5) * 6, h = 1.9 + r() * 0.5;
+    shrub(x, y, h, 0.75 + r() * 0.2, ['#5a7d3b', '#66893f', '#4f7134'].map(col), { stems: 1, stemR: 0.03, lift: 0.7, fruit: { n: 6, s: 0.035, c: [col('#c63b2a'), col('#9fb23a'), col('#d4532f')] } });
+    stems.push([X(x), gw(X(x)), Z(y), new THREE.Vector3(0, 1, 0), 0.9, 0.03]);
+  }
+  const leaf = new THREE.MeshStandardMaterial({ roughness: 0.9, color: '#ffffff' });
+  const im = new THREE.InstancedMesh(blobGeo, leaf, blobs.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  blobs.forEach(([x, y, z, s, c], i) => { e.set(r() * 3, r() * 3, r() * 3); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s * (0.8 + r() * 0.3), s)); im.setMatrixAt(i, m4); im.setColorAt(i, c); });
+  im.castShadow = true; im.receiveShadow = true; groups.site.add(im);
+  const fg = new THREE.SphereGeometry(1, 8, 6), fm = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ roughness: 0.4, color: '#ffffff' }), fruits.length);
+  fruits.forEach(([x, y, z, s, c], i) => { m4.compose(new THREE.Vector3(x, y, z), q.identity(), new THREE.Vector3(s, s * 1.2, s)); fm.setMatrixAt(i, m4); fm.setColorAt(i, c); });
+  groups.site.add(fm);
+  const sg = new THREE.CylinderGeometry(0.7, 1, 1, 6); sg.translate(0, 0.5, 0);
+  const sm = new THREE.InstancedMesh(sg, M('#5e5247', { roughness: 0.95 }), stems.length), up = new THREE.Vector3(0, 1, 0);
+  stems.forEach(([x, y, z, d, len, rad], i) => { q.setFromUnitVectors(up, d); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(rad, len, rad)); sm.setMatrixAt(i, m4); });
+  sm.castShadow = true; groups.site.add(sm);
 }
 
 /* Bodentrampolin Salta Premium Ground, rund, ohne Netz, Ø 366 cm, schwarz: in der linken hinteren
