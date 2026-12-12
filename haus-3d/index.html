@@ -126,7 +126,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 12.12.2026, 16:04</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 12.12.2026, 16:06</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -484,14 +484,14 @@ function wall(axis, t0, t1, from, to, h0, h1, openings, material, group, collide
       // Fensterbank innen
       if (axis === 'x') box(o.a, o.b, t0 < 300 ? t1 - 2 : t0 - 4, t0 < 300 ? t1 + 4 : t0 + 2, o.s - 0.03, o.s, mat.white, group);
       else box(t0 < 300 ? t1 - 2 : t0 - 4, t0 < 300 ? t1 + 4 : t0 + 2, o.a, o.b, o.s - 0.03, o.s, mat.white, group);
-      // Fensterbank außen: braunes Blech vom Rahmen bis 4 cm vor die Fassade, mit Tropfkante und seitlichen Aufkantungen
+      // Fensterbank außen: durchgehend verblecht (braun) vom Rahmen über die ganze Laibung bis 4 cm vor die Fassade, Tropfkante, seitliche Aufkantungen
       if (material !== mat.inner && o.s > h0 + 0.2) {
         const out = t0 < 300 ? -1 : 1, fA = out < 0 ? mid - 4 : mid + 4, fO = out < 0 ? t0 - 4 : t1 + 4;
         const [u0, u1] = [Math.min(fA, fO), Math.max(fA, fO)], [d0, d1] = out < 0 ? [fO, fO + 0.6] : [fO - 0.6, fO];
         const bx = (p, q, v0, v1, s0, s1) => axis === 'x' ? box(p, q, v0, v1, s0, s1, mat.sillOut, group) : box(v0, v1, p, q, s0, s1, mat.sillOut, group);
-        bx(o.a - 2, o.b + 2, u0, u1, o.s - 0.012, o.s - 0.002);                       // Blech
-        bx(o.a - 2, o.b + 2, d0, d1, o.s - 0.042, o.s - 0.002);                       // Tropfkante
-        for (const p of [o.a - 2, o.b + 1.6]) bx(p, p + 0.4, u0, u1, o.s - 0.012, o.s + 0.025);   // Aufkantung seitlich
+        bx(o.a, o.b, u0, u1, o.s, o.s + 0.012);                                       // Blech über die ganze Laibungstiefe
+        bx(o.a - 2, o.b + 2, d0, d1, o.s - 0.03, o.s + 0.012);                        // Tropfkante vor der Fassade
+        for (const p of [o.a, o.b - 0.4]) bx(p, p + 0.4, u0, u1, o.s, o.s + 0.04);              // Aufkantung seitlich in der Laibung
       }
     }
   });
