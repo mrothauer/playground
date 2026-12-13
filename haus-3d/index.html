@@ -142,7 +142,7 @@
 <div id="stage"></div>
 
 <section class="panel min" id="panel">
-  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 13.12.2026, 21:41</small></h1>
+  <h1>Unser Wolfhaus <small id="stand" style="font: 400 11px var(--font-ui); color: var(--muted); display: block; margin-top: 2px;">Stand 13.12.2026, 21:47</small></h1>
   <button id="toggle" aria-label="Panel ausklappen">+</button>
   <div id="orbitUi">
     <div class="eyebrow">Ansicht</div>
@@ -441,7 +441,8 @@ Object.values(groups).forEach(g => scene.add(g));
 
 const colliders = [];   // Boxen, die den Weg versperren
 const movables = [];    // Objekte, die man im Modus „Verschieben“ antippen und ziehen kann
-const movable = (name, obj) => { obj.userData.mov = { name }; movables.push(obj); return obj; };
+const movable = (name, obj) => { obj.userData.mov = { name, base: name }; movables.push(obj); return obj; };
+let movApply = () => {};   // wendet eine gespeicherte Lage an (gesetzt vom Verschieben-Modus)
 const walkables = [];   // Flächen, auf denen man steht
 
 function addMesh(geo, material, group, { collide = false, walk = false, shadow = true } = {}) {
@@ -3809,12 +3810,15 @@ function makeCar({ L, W, H, wb, fo, color, kombi, plate, grille }) {
   carport.p208 = makeCar({ L: 4.06, W: 1.75, H: 1.43, wb: 2.54, fo: 0.83, color: '#523f96', kombi: false, plate: 'GM 208 LI', grille: 'wide' });
   carport.oct.userData.toggle = carport.p208.userData.toggle = false;
   cars.add(carport.oct, carport.p208);
+  movable('Auto Octavia', carport.oct); movable('Auto Peugeot 208', carport.p208);
 }
 function placeCars(v) {
   const spots = carport.variants[v].userData.carSpots;
   spots.forEach(([F, a, b, key]) => {
     const car = carport[key], [px, py] = F.P(a, b), [dx, dy] = F.dir, hx = dy, hy = -dx;   // Nase zum Haus
     car.position.set(X(px), GN + (v ? 0.03 : 0), Z(py)); car.rotation.y = Math.atan2(-hy, hx);
+    // je Carport-Variante eigene gespeicherte Lage
+    const mv = car.userData.mov; mv.name = mv.base + ' (Variante ' + v + ')'; mv.home = { x: car.position.x, z: car.position.z, r: car.rotation.y }; movApply(car);
   });
 }
 function setCarport(v) {
@@ -4116,6 +4120,7 @@ addEventListener('blur', () => keys.clear());
     setTimeout(() => { saveBtn.textContent = 'Speichern'; }, 2200);
   });
   discBtn.addEventListener('click', () => { apply(saved); markDirty(false); showInfo(); });
+  movApply = o => { const v = saved[o.userData.mov.name]; if (v) { o.position.x = v.x; o.position.z = v.z; o.rotation.y = v.r; } };
   const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const owner = o => { for (let p = o; p; p = p.parent) if (p.userData.mov) return p; return null; };
   const center = o => { const c = o.userData.mov.c.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), o.rotation.y); return new THREE.Vector3(o.position.x + c.x, 0, o.position.z + c.z); };

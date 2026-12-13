@@ -40,7 +40,7 @@
 - **Nachbar Ost**: Lagerplatz hinter seinem Zaun (Steher 3 m weiter östlich, schwarze Folie, Betonplatten 50×50).
 
 ## Verschieben-Modus
-- Knopf (Pfeilkreuz) unten rechts: Objekte antippen/ziehen, 15° drehen. Registriert mit `movable(name, group)`: Trampolin, Pool, Nur-Dach-Haus, Esstisch, Couchtisch, Couch …, Balkonbank, Balkontischchen.
+- Knopf (Pfeilkreuz) unten rechts: Objekte antippen/ziehen, 15° drehen. Registriert mit `movable(name, group)`: Trampolin, Pool, Nur-Dach-Haus, Esstisch, Couchtisch, Couch …, Balkonbank, Balkontischchen, Autos (Lage je Carport-Variante, Name „Auto … (Variante n)“).
 - „Speichern“ schreibt die Lage in die Artefakt-Datenbank (Doc `layout/moves`, schreiben nur Owner/Editor; Capability `db` deklariert), Fallback localStorage `wolfhaus.moves`.
 - Gespeicherte Lage mit `db_get` (Doc `layout/moves`) lesen, wenn der Nutzer sie fest in den Plan übernehmen will.
 
