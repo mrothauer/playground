@@ -39,6 +39,11 @@
 - **Garten**: Baum beim Container winterlich kahl (ein Stamm, 4 Nebenstämme). Holler in der SO-Ecke, Hagebutte, lockere kleine Sträucher an der Böschungskante (Durchgang zum Nur-Dach-Haus), 10 m Apfelbaumhecke (15 Bäumchen) entlang der Ostgrenze. Trampolin (2860,−50) und Nur-Dach-Haus (3023,533) bleiben, wo sie sind.
 - **Nachbar Ost**: Lagerplatz hinter seinem Zaun (Steher 3 m weiter östlich, schwarze Folie, Betonplatten 50×50).
 
+## Verschieben-Modus
+- Knopf (Pfeilkreuz) unten rechts: Objekte antippen/ziehen, 15° drehen. Registriert mit `movable(name, group)`: Trampolin, Pool, Nur-Dach-Haus, Esstisch, Couchtisch, Couch …, Balkonbank, Balkontischchen.
+- „Speichern“ schreibt die Lage in die Artefakt-Datenbank (Doc `layout/moves`, schreiben nur Owner/Editor; Capability `db` deklariert), Fallback localStorage `wolfhaus.moves`.
+- Gespeicherte Lage mit `db_get` (Doc `layout/moves`) lesen, wenn der Nutzer sie fest in den Plan übernehmen will.
+
 ## Hilfsfunktionen im Code
 `box(x0,x1,y0,y1,h0,h1,mat,group,opts)`, `rbox(...)` (abgerundet), `F` (= rbox mit Kollision), `addMesh`, `M(color,opts)`, `wall(...)` (Wände mit Öffnungen, Fensterrahmen, Fensterbänke), `tiltPanel` (Terrassendach), `sculpt` (organische Figuren), `flat(poly,h,mat)` (Bodenflächen). Gruppen: `groups.eg/og/roof/site`, sichtbar je nach Ansicht (Außen / EG offen / OG offen).
 
