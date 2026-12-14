@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Primzahlen</title>
+    <script>
+        try {
+            const t = localStorage.getItem('theme');
+            if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        } catch (e) {}
+    </script>
     <style>
         :root {
             --bg: #f4f5fb;
@@ -15,8 +21,18 @@
             --accent-soft: #eef0ff;
             --radius: 14px;
         }
+        :root[data-theme="dark"] {
+            --bg: #12141c;
+            --card: #1b1e29;
+            --text: #e8eaf2;
+            --muted: #6b7087;
+            --line: #2a2e3d;
+            --accent: #8b85ff;
+            --accent-soft: #262a45;
+            color-scheme: dark;
+        }
         @media (prefers-color-scheme: dark) {
-            :root {
+            :root:not([data-theme="light"]) {
                 --bg: #12141c;
                 --card: #1b1e29;
                 --text: #e8eaf2;
@@ -24,6 +40,7 @@
                 --line: #2a2e3d;
                 --accent: #8b85ff;
                 --accent-soft: #262a45;
+                color-scheme: dark;
             }
         }
         * { box-sizing: border-box; }
@@ -39,6 +56,24 @@
             margin: 0 auto;
             padding: 32px 20px 60px;
         }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        #themeToggle {
+            flex: none;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--line);
+        }
+        #themeToggle svg { width: 20px; height: 20px; }
         header h1 {
             margin: 0;
             font-size: 2rem;
@@ -161,7 +196,16 @@
             transition: transform 0.1s;
         }
         .n.p:hover { transform: scale(1.12); }
-        #grid.only-primes .n:not(.p) { display: none; }
+        #more {
+            height: 1px;
+        }
+        .loadinfo {
+            margin: 12px 0 0;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .loadinfo:empty { display: none; }
         footer {
             margin-top: 24px;
             text-align: center;
@@ -173,19 +217,22 @@
 <body>
     <div class="wrap">
         <header>
-            <h1>Primzahlen</h1>
-            <p>Findet alle Primzahlen in einem Bereich mit dem Sieb des Eratosthenes.</p>
+            <div>
+                <h1>Primzahlen</h1>
+                <p>Findet alle Primzahlen in einem Bereich mit einem segmentierten Sieb des Eratosthenes.</p>
+            </div>
+            <button type="button" id="themeToggle" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
         </header>
 
         <div class="card">
             <form method="GET">
                 <div class="field">
                     <label for="niedrigsteZahl">Niedrigste Zahl</label>
-                    <input type="number" name="niedrigsteZahl" id="niedrigsteZahl" min="0">
+                    <input type="number" name="niedrigsteZahl" id="niedrigsteZahl" min="0" max="1000000000000">
                 </div>
                 <div class="field">
                     <label for="hoechsteZahl">Höchste Zahl</label>
-                    <input type="number" name="hoechsteZahl" id="hoechsteZahl" min="0">
+                    <input type="number" name="hoechsteZahl" id="hoechsteZahl" min="0" max="1000000000000">
                 </div>
                 <button type="submit">Berechnen</button>
                 <label class="toggle">
@@ -217,6 +264,8 @@
 
         <div class="card">
             <div id="grid"></div>
+            <div id="more"></div>
+            <p class="loadinfo" id="loadinfo"></p>
         </div>
 
         <footer>Eine Zahl ist prim, wenn sie nur durch 1 und sich selbst teilbar ist.</footer>
