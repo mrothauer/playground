@@ -1,50 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rechnen mit Zahlen</title>
+    <title>Primzahlen</title>
     <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            font-family: Arial, sans-serif;
-            background-color: #f0f0f0;
+        :root {
+            --bg: #f4f5fb;
+            --card: #ffffff;
+            --text: #1f2333;
+            --muted: #8a8fa3;
+            --line: #e4e6f0;
+            --accent: #4f46e5;
+            --accent-soft: #eef0ff;
+            --radius: 14px;
         }
-        h1 {
-            background-color: #333;
-            color: #fff;
-            padding: 5px;
-            margin: 0;
-            font-size: 1.3em;
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #12141c;
+                --card: #1b1e29;
+                --text: #e8eaf2;
+                --muted: #6b7087;
+                --line: #2a2e3d;
+                --accent: #8b85ff;
+                --accent-soft: #262a45;
+            }
         }
-        #output {
-            width: 100%;
-            height: 100%;
-            overflow: auto;
-            padding: 10px;
-            box-sizing: border-box;
-            background-color: #fff;
-            border: 1px solid #ccc;
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 2rem;
+            letter-spacing: -0.02em;
+        }
+        header p {
+            margin: 4px 0 24px;
+            color: var(--muted);
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         }
         form {
-            padding: 10px;
-            background-color: #fff;
-            border: 1px solid #ccc;
-            margin: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-end;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1 1 160px;
+        }
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        input[type="number"] {
+            font: inherit;
+            font-variant-numeric: tabular-nums;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input[type="number"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+        button {
+            font: inherit;
+            font-weight: 600;
+            padding: 10px 22px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        button:hover { filter: brightness(1.1); }
+        button:active { transform: scale(0.97); }
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--muted);
+            cursor: pointer;
+            user-select: none;
+            padding-bottom: 10px;
+        }
+        .toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+        .hint {
+            margin: 12px 0 0;
+            font-size: 0.85rem;
+            color: #d97706;
+        }
+        .hint:empty { display: none; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .stat .label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .stat .value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+        .stat .value.accent { color: var(--accent); }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+            gap: 4px;
+        }
+        .n {
+            text-align: center;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            padding: 5px 2px;
+            border-radius: 6px;
+            color: var(--muted);
+            opacity: 0.55;
+        }
+        .n.p {
+            color: var(--accent);
+            background: var(--accent-soft);
+            font-weight: 700;
+            opacity: 1;
+            transition: transform 0.1s;
+        }
+        .n.p:hover { transform: scale(1.12); }
+        #grid.only-primes .n:not(.p) { display: none; }
+        footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--muted);
         }
     </style>
 </head>
 <body>
-    <h1>Primzahlen</h1>
-    <form type="GET">
-        <label for="niedrigsteZahl">Niedrigste Zahl:</label>
-        <input type="number" name="niedrigsteZahl" id="niedrigsteZahl">
-        <label for="hoechsteZahl">Höchste Zahl:</label>
-        <input type="number" name="hoechsteZahl" id="hoechsteZahl">
-        <button type="submit">Berechnen</button>
-    </form>
-    <div id="output"></div>
+    <div class="wrap">
+        <header>
+            <h1>Primzahlen</h1>
+            <p>Findet alle Primzahlen in einem Bereich mit dem Sieb des Eratosthenes.</p>
+        </header>
+
+        <div class="card">
+            <form method="GET">
+                <div class="field">
+                    <label for="niedrigsteZahl">Niedrigste Zahl</label>
+                    <input type="number" name="niedrigsteZahl" id="niedrigsteZahl" min="0">
+                </div>
+                <div class="field">
+                    <label for="hoechsteZahl">Höchste Zahl</label>
+                    <input type="number" name="hoechsteZahl" id="hoechsteZahl" min="0">
+                </div>
+                <button type="submit">Berechnen</button>
+                <label class="toggle">
+                    <input type="checkbox" id="nurPrimzahlen">
+                    Nur Primzahlen zeigen
+                </label>
+            </form>
+            <p class="hint" id="hint"></p>
+        </div>
+
+        <div class="stats">
+            <div class="card stat">
+                <div class="label">Primzahlen</div>
+                <div class="value accent" id="statCount">–</div>
+            </div>
+            <div class="card stat">
+                <div class="label">Anteil</div>
+                <div class="value" id="statShare">–</div>
+            </div>
+            <div class="card stat">
+                <div class="label">Größte Primzahl</div>
+                <div class="value" id="statLargest">–</div>
+            </div>
+            <div class="card stat">
+                <div class="label">Laufzeit</div>
+                <div class="value" id="statTime">–</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div id="grid"></div>
+        </div>
+
+        <footer>Eine Zahl ist prim, wenn sie nur durch 1 und sich selbst teilbar ist.</footer>
+    </div>
     <script src="primzahlen.js"></script>
 </body>
 </html>
