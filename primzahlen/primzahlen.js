@@ -1,5 +1,8 @@
 const MAX_ZAHL = 1e12;        // größte erlaubte Zahl
-const MAX_SPANNE = 10000000;  // so viele Zahlen werden höchstens gesiebt
+const MAX_SPANNE = 2e8;       // so viele Zahlen werden höchstens gesiebt
+const MAX_ZEIT = 900;         // Millisekunden fürs Sieben (Rest bleibt fürs Anzeigen)
+const MESSZEIT = 100;         // nach so vielen ms wird das Tempo des Geräts geschätzt
+const SEGMENT = 1 << 20;      // so viele Zahlen werden auf einmal gesiebt
 const BLOCK = 3000;           // so viele Kästchen werden pro Schritt angezeigt
 
 // ---------- Hell/Dunkel ----------
@@ -51,9 +54,10 @@ document.getElementById('niedrigsteZahl').value = niedrigsteZahl;
 document.getElementById('hoechsteZahl').value = hoechsteZahl;
 
 // ---------- Segmentiertes Sieb des Eratosthenes ----------
-// Gesiebt wird nur der Bereich [niedrigsteZahl, hoechsteZahl]. Dafür braucht man
-// nur die Primzahlen bis zur Wurzel der höchsten Zahl. So bleibt der Speicher
-// klein, auch wenn die Zahlen sehr groß sind.
+// Gesiebt wird nur der gewählte Bereich, Abschnitt für Abschnitt. Dafür braucht
+// man nur die Primzahlen bis zur Wurzel der höchsten Zahl. Gespeichert werden
+// nur die gefundenen Primzahlen, so bleibt der Speicher klein. Dauert es länger
+// als MAX_ZEIT, hört das Sieb nach dem aktuellen Abschnitt auf.
 function basisPrimzahlen(grenze) {
     const sieb = new Uint8Array(grenze + 1);
     const primes = [];
@@ -65,36 +69,68 @@ function basisPrimzahlen(grenze) {
     return primes;
 }
 
-function siebeBereich(von, bis) {
-    const laenge = bis - von + 1;
-    const zusammengesetzt = new Uint8Array(laenge); // 1 = keine Primzahl
-    for (let z = von; z <= Math.min(bis, 1); z++) zusammengesetzt[z - von] = 1;
+function siebeBereich(von, bis, startZeit) {
+    const basis = basisPrimzahlen(Math.floor(Math.sqrt(bis)));
+    const primzahlen = [];
+    const segment = new Uint8Array(SEGMENT);
+    let bisGesiebt = von - 1;
+    let tempo = null; // geschätzte Zahlen pro Sekunde auf diesem Gerät
+    const siebStart = performance.now(); // ab hier zählt nur noch das eigentliche Sieben
 
-    for (const p of basisPrimzahlen(Math.floor(Math.sqrt(bis)))) {
-        // erstes Vielfaches von p im Bereich, aber nicht kleiner als p*p
-        let start = Math.max(p * p, Math.ceil(von / p) * p);
-        let schritt = p;
-        if (p > 2) {
-            // gerade Vielfache hat die 2 schon gestrichen
-            if (start % 2 === 0) start += p;
-            schritt = 2 * p;
+    for (let a = von; a <= bis; a += SEGMENT) {
+        const b = Math.min(a + SEGMENT - 1, bis);
+        const laenge = b - a + 1;
+        segment.fill(0, 0, laenge); // 1 = keine Primzahl
+        for (let z = a; z <= Math.min(b, 1); z++) segment[z - a] = 1;
+
+        for (const p of basis) {
+            if (p * p > b) break;
+            // erstes Vielfaches von p im Abschnitt, aber nicht kleiner als p*p
+            let start = Math.max(p * p, Math.ceil(a / p) * p);
+            let schritt = p;
+            if (p > 2) {
+                // gerade Vielfache hat die 2 schon gestrichen
+                if (start % 2 === 0) start += p;
+                schritt = 2 * p;
+            }
+            for (let j = start - a; j < laenge; j += schritt) segment[j] = 1;
         }
-        for (let j = start - von; j < laenge; j += schritt) zusammengesetzt[j] = 1;
+        for (let i = 0; i < laenge; i++) {
+            if (!segment[i]) primzahlen.push(a + i);
+        }
+        bisGesiebt = b;
+
+        const jetzt = performance.now();
+        const vergangen = jetzt - startZeit;
+        if (tempo === null && jetzt - siebStart >= MESSZEIT && b < bis) {
+            // Tempo messen und daraus schätzen, wie weit das Gerät in der restlichen Zeit kommt
+            tempo = (b - von + 1) / (jetzt - siebStart) * 1000;
+            bis = Math.min(bis, b + Math.floor(tempo * (MAX_ZEIT - vergangen) / 1000));
+        }
+        if (vergangen > MAX_ZEIT * 1.2) break; // Sicherheitsnetz
     }
-    return zusammengesetzt;
+    return { primzahlen, bisGesiebt, tempo };
 }
 
 const startTime = performance.now();
-const zusammengesetzt = siebeBereich(niedrigsteZahl, hoechsteZahl);
-const anzahl = hoechsteZahl - niedrigsteZahl + 1;
-
-const primzahlIndizes = [];
-for (let i = 0; i < anzahl; i++) {
-    if (!zusammengesetzt[i]) primzahlIndizes.push(i);
-}
-const countPrimes = primzahlIndizes.length;
-const groesstePrimzahl = countPrimes ? niedrigsteZahl + primzahlIndizes[countPrimes - 1] : null;
+const ergebnis = siebeBereich(niedrigsteZahl, hoechsteZahl, startTime);
+const primzahlen = ergebnis.primzahlen;
 const runtime = (performance.now() - startTime) / 1000;
+
+if (ergebnis.bisGesiebt < hoechsteZahl) {
+    hoechsteZahl = ergebnis.bisGesiebt;
+    const bisText = hoechsteZahl.toLocaleString('de-DE');
+    hinweise.push(ergebnis.tempo
+        ? 'Dein Gerät schafft hier etwa ' + rundeSchoen(ergebnis.tempo) +
+          ' Zahlen pro Sekunde, deshalb wurde nur bis ' + bisText + ' gerechnet.'
+        : 'Nach einer Sekunde abgebrochen – gerechnet bis ' + bisText + '.');
+    document.getElementById('hint').textContent = hinweise.join(' ');
+    document.getElementById('hoechsteZahl').value = hoechsteZahl;
+}
+
+const anzahl = hoechsteZahl - niedrigsteZahl + 1;
+const countPrimes = primzahlen.length;
+const groesstePrimzahl = countPrimes ? primzahlen[countPrimes - 1] : null;
 
 document.getElementById('statCount').textContent = countPrimes.toLocaleString('de-DE');
 document.getElementById('statShare').textContent =
@@ -103,6 +139,21 @@ document.getElementById('statLargest').textContent =
     groesstePrimzahl === null ? '–' : groesstePrimzahl.toLocaleString('de-DE');
 document.getElementById('statTime').textContent =
     runtime.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' s';
+
+function rundeSchoen(x) {
+    if (x >= 1e6) return (x / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' Mio.';
+    return Math.round(x).toLocaleString('de-DE');
+}
+
+// Index der ersten Primzahl, die >= zahl ist
+function ersterPrimIndexAb(zahl) {
+    let lo = 0, hi = countPrimes;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (primzahlen[mid] < zahl) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+}
 
 // ---------- Anzeige: wird beim Scrollen stückweise nachgeladen ----------
 const grid = document.getElementById('grid');
@@ -114,6 +165,10 @@ toggle.checked = nurPrimzahlen;
 
 let angezeigt = 0;
 
+// Spalten so breit machen, dass auch die längste Zahl hineinpasst
+const zeichen = hoechsteZahl.toLocaleString('de-DE').length;
+grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + Math.max(64, zeichen * 7 + 12) + 'px, 1fr))';
+
 function gesamt() {
     return nurPrimzahlen ? countPrimes : anzahl;
 }
@@ -121,11 +176,20 @@ function gesamt() {
 function zeigeMehr() {
     const ende = Math.min(angezeigt + BLOCK, gesamt());
     const fragment = document.createDocumentFragment();
+    let pi = nurPrimzahlen ? angezeigt : ersterPrimIndexAb(niedrigsteZahl + angezeigt);
     for (let k = angezeigt; k < ende; k++) {
-        const i = nurPrimzahlen ? primzahlIndizes[k] : k;
+        let zahl, prim;
+        if (nurPrimzahlen) {
+            zahl = primzahlen[k];
+            prim = true;
+        } else {
+            zahl = niedrigsteZahl + k;
+            prim = primzahlen[pi] === zahl;
+            if (prim) pi++;
+        }
         const el = document.createElement('div');
-        el.className = zusammengesetzt[i] ? 'n' : 'n p';
-        el.textContent = (niedrigsteZahl + i).toLocaleString('de-DE');
+        el.className = prim ? 'n p' : 'n';
+        el.textContent = zahl.toLocaleString('de-DE');
         fragment.appendChild(el);
     }
     grid.appendChild(fragment);
